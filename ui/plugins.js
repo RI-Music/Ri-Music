@@ -355,6 +355,37 @@ async function importSpotifyFiles(files) {
 const spFile = document.createElement('input'); spFile.type = 'file'; spFile.accept = '.zip,.json,.csv'; spFile.multiple = true; spFile.style.display = 'none'; document.body.appendChild(spFile);
 spFile.onchange = () => { const f = [...spFile.files]; spFile.value = ''; if (f.length) importSpotifyFiles(f); };
 
+// One-click sync (spsync.rs): first the desktop sign-in (5 tries per request), then the web player sign-in if that fails
+let spSynced = false, spSyncing = false;
+T.event?.listen('sp-sync', e => toast(e.payload, 600000));
+invoke('sp_sync_status').then(v => { spSynced = !!v; }).catch(() => {});
+function applySpSync(r) {
+  const fresh = r.playlists.filter(p => p.tracks.length).map(p => ({ name: p.name || 'Playlist', tracks: p.tracks, src: 'spotify-sync', mode: 'music' }));
+  if (!r.skipped) S.playlists = S.playlists.filter(p => p.src !== 'spotify-sync' || fresh.some(f => f.name === p.name));   // gone from Spotify, gone here
+  for (const pl of fresh) { const k = S.playlists.findIndex(x => x.src === 'spotify-sync' && x.name === pl.name); k >= 0 ? S.playlists[k] = pl : S.playlists.push(pl); }
+  addLiked(r.liked); save(); if (MODE() !== 'music') setMode('music'); else renderHome(); dots(); fillArt();
+  const missed = (r.skipped ? ` · ${r.skipped} playlists could not be read` : '') + (r.liked_failed ? ' · liked songs could not be read' : '');
+  toast(`Synced ${fresh.length} playlists · ${r.liked.length} liked songs${missed}`, 9000);
+}
+async function spSync(web = false) {
+  if (spSyncing) { toast('Spotify sync is already running'); return; }
+  spSyncing = true; let fallBack = false;
+  try { toast('Connecting to Spotify…', 600000); applySpSync(await invoke('sp_sync', { web })); spSynced = true; focusApp(); }
+  catch (err) { log('spotify sync (' + (web ? 'web' : 'desktop') + '): ' + err); fallBack = !web; if (web) { focusApp(); toast('Spotify sync failed: ' + err + '. The Exportify import below still works.', 12000); } }
+  spSyncing = false;
+  if (fallBack) { toast('The first way did not work. Trying Spotify’s web player…', 8000); await spSync(true); }
+}
+// signing out keeps what was brought over; this takes the Spotify songs and playlists out again
+const hasSpotify = () => S.playlists.some(p => String(p.src || '').startsWith('spotify')) || S.liked.some(id => S.plays[id]?.track?.source === 'spotify');
+let spWipeAsked = 0;
+function removeSpotify() {
+  if (Date.now() - spWipeAsked > 8000) { spWipeAsked = Date.now(); toast('Press it again to remove your Spotify songs and playlists from RI Music. Nothing changes on Spotify.', 8000); return false; }
+  spWipeAsked = 0;
+  S.playlists = S.playlists.filter(p => !String(p.src || '').startsWith('spotify'));
+  S.liked = S.liked.filter(id => S.plays[id]?.track?.source !== 'spotify');
+  for (const id of Object.keys(S.plays)) if (S.plays[id]?.track?.source === 'spotify' && !S.plays[id].count) delete S.plays[id];
+  save(); renderHome(); toast('Spotify songs removed from RI Music'); return true;
+}
 async function spotifySignIn(cid) {
   try { toast('Opening your browser. Approve read-only access there…', 240000); await invoke('spotify_login', { clientId: cid }); SP.signed_in = true; dots(); focusApp(); toast('Spotify connected. Importing playlists and liked songs…', 120000); await refreshSpotify(); await importAll('spotify'); if (MODE() !== 'music') setMode('music'); }
   catch (err) { focusApp(); toast(String(err), 9000); }
@@ -367,8 +398,10 @@ function panel(k) {
   const out = (a, extra = '') => it(a + '-imp', 'Import everything again') + it(a + '-ref', 'Refresh') + extra + it(a + '-out', 'Sign out');
   if (k === 'youtube') return YT.signed_in ? out('yt') : note('Sign in with your Google email in a small window. Music goes to Music mode, videos to Video mode.') + go('yt-in', 'Sign in with Google');
   if (k === 'soundcloud') return SCL.signed_in ? out('sc') : note('Sign in with Google, Apple, Facebook or email in a small window.') + go('sc-in', 'Sign in to SoundCloud');
-  if (k === 'spotify') return (SP.signed_in ? (SPD.on ? note('⚡ Direct streaming is on: Spotify songs play straight from Spotify (Premium, up to 320 kbps).') + it('sp-dx', 'Turn off direct streaming') : note('Make Spotify songs start instantly: stream them straight from Spotify with your Premium account.') + go('sp-d', '⚡ Stream straight from Spotify (Premium)')) + it('sp-imp', 'Import everything again') + it('sp-ref', 'Refresh') + it('sp-out', 'Sign out') : (SP.cid ? note('Opens Spotify in your browser. RI Music only asks to <b>read</b> your playlists and liked songs. It can never play, pause or change anything.') + go('sp-in', 'Sign in with Spotify') : ''))
-    + (SP.signed_in ? '' : note('No RI Music sign-in needed: open Exportify, log in with Spotify there, press <b>Export All</b>, then pick the zip here.') + it('open', 'Open Exportify ↗', 'data-url="https://exportify.net/"'))
+  if (k === 'spotify') return note('Brings over your playlists and liked songs. It uses Spotify’s own app sign-in, which Spotify does not offer to other apps: it can stop working, or Spotify can restrict an account that uses it.')
+    + go('sp-sync', spSynced ? 'Sync my Spotify again' : 'Sign in and sync my Spotify') + (spSynced ? it('sp-sync-out', 'Forget the sync sign-in') : '') + (hasSpotify() ? it('sp-wipe', 'Remove Spotify songs from RI Music') : '')
+    + (SP.signed_in ? (SPD.on ? note('⚡ Direct streaming is on: Spotify songs play straight from Spotify (Premium, up to 320 kbps).') + it('sp-dx', 'Turn off direct streaming') : note('Make Spotify songs start instantly: stream them straight from Spotify with your Premium account.') + go('sp-d', '⚡ Stream straight from Spotify (Premium)')) + it('sp-imp', 'Import everything again') + it('sp-ref', 'Refresh') + it('sp-out', 'Sign out') : (SP.cid ? note('Opens Spotify in your browser. RI Music only asks to <b>read</b> your playlists and liked songs. It can never play, pause or change anything.') + go('sp-in', 'Sign in with Spotify') : ''))
+    + (SP.signed_in ? '' : note('Or without giving RI Music any sign-in: open Exportify, log in with Spotify there, press <b>Export All</b>, then pick the zip here.') + it('open', 'Open Exportify ↗', 'data-url="https://exportify.net/"'))
     + go('sp-file', 'Import a Spotify file (.zip, .csv)')
     + it('sp-adv', `${spAdv ? '▾' : '▸'} More: data file help, links, own API key`, 'style="opacity:.7"')
     + (spAdv ? note('Spotify also gives you a data file, with your play history: Spotify → Account → Privacy → <b>Download your data</b> (tick Account data, and Extended streaming history for plays). They email a .zip.') + it('open', 'Open Spotify privacy page ↗', 'data-url="https://www.spotify.com/account/privacy/"')
@@ -413,6 +446,9 @@ function accountsMenu(x, y, root) {
         save(); if (MODE() !== 'music') setMode('music'); else renderHome(); if (n) { toast(`Imported ${n} Spotify list${n > 1 ? 's' : ''}`, 4000); fillArt(); }
       }
       else if (a === 'sp-in') { unpop(); await spotifySignIn(SP.cid); }
+      else if (a === 'sp-sync') { unpop(); await spSync(); }
+      else if (a === 'sp-wipe') { if (removeSpotify()) again(); }
+      else if (a === 'sp-sync-out') { await invoke('sp_sync_logout'); spSynced = false; toast('Sign-in forgotten. Your songs stay; use “Remove Spotify songs” to take them out.', 7000); again(); }
       else if (a === 'sp-d') { await spotifyDirectLogin(); again(); }
       else if (a === 'sp-dx') { await invoke('sp_direct_logout'); SPD.on = false; urlCache.clear(); toast('Direct streaming off'); again(); }
       else if (a === 'sp-ref') { unpop(); toast('Refreshing…'); await refreshSpotify(); toast('Spotify library updated'); }
