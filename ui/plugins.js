@@ -264,14 +264,37 @@ async function importLists(kind, items, cmd) {
 }
 const importAll = kind => kind === 'spotify' ? importLists('spotify', SP.items, 'spotify_tracks') : kind === 'soundcloud' ? importLists('soundcloud', SCL.items, 'sc_tracks') : importLists('youtube', YT.items, 'yt_tracks');
 
-/* Spotify "Download your data" file (.zip or .json): playlists, liked songs, listening history */
+/* Spotify files, no sign-in needed: Exportify's .zip/.csv (one CSV per playlist) and "Download your data" (.zip/.json) */
+function parseCsv(text) {
+  const rows = []; let row = [], f = '', q = false; text = text.replace(/^\ufeff/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c !== '"') f += c; else if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f.replace(/\r$/, '')); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+// columns differ between Exportify versions, so they are found by name. Artists: "A;B", or "A, B" with "\," for a comma inside a name
+function exportifyRows(text) {
+  const [head = [], ...rows] = parseCsv(text), col = (...n) => head.findIndex(h => n.includes(h.trim().toLowerCase()));
+  const uri = col('track uri', 'spotify id'), title = col('track name'), artist = col('artist name(s)'), ms = col('track duration (ms)', 'duration (ms)'), img = col('album image url');
+  if (title < 0 || artist < 0) return [];
+  return rows.filter(r => r[title]).map(r => {
+    const a = r[artist] || '', names = (a.includes(';') ? a.split(';') : a.split(/(?<!\\),/)).map(x => x.replace(/\\,/g, ',').trim()).filter(Boolean);
+    return { uri: r[uri] || '', title: r[title], artist: names.join(', '), main: names[0] || '', secs: Math.round((+r[ms] || 0) / 1000), thumb: /^https:\/\//.test(r[img] || '') ? r[img] : '' };
+  });
+}
 async function readZip(buf) {
   const dv = new DataView(buf); let e = buf.byteLength - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) throw new Error('That is not a zip file'); const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = [];
   for (let i = 0; i < n && dv.getUint32(p, true) === 0x02014b50; i++) {
     const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
     const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl)); p += 46 + nl + el + cl;
-    if (!/\.json$/i.test(name)) continue;
+    if (!/\.(json|csv)$/i.test(name) || name.startsWith('__MACOSX/')) continue;
     const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), data = new Uint8Array(buf, start, csize);
     const text = method === 0 ? new TextDecoder().decode(data) : await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
     out.push({ name, text });
@@ -293,11 +316,20 @@ async function importSpotifyFiles(files) {
   const jobs = [];
   for (const f of files) { try { if (/\.zip$/i.test(f.name)) jobs.push(...await readZip(await f.arrayBuffer())); else jobs.push({ name: f.name, text: await f.text() }); } catch (e) { toast('Could not read ' + f.name + ': ' + e, 6000); return; } }
   if (!jobs.length) { toast('No Spotify data files found in that'); return; }
-  const mk = (title, artist, uri) => { if (!title) return null; const id = uri && uri.includes(':') ? uri.split(':').pop() : 'x' + Math.abs([...(title + artist)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)); return { id: 'sp:' + id, title, artist: artist || '', duration: 0, thumb: '', source: 'spotify', url: `ytsearch1:${(artist || '').split(',')[0]} ${title} audio` }; };
+  const mk = (title, artist, uri, main) => { if (!title) return null; const id = uri && uri.includes(':') ? uri.split(':').pop() : 'x' + Math.abs([...(title + artist)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)); return { id: 'sp:' + id, title, artist: artist || '', duration: 0, thumb: '', source: 'spotify', url: `ytsearch1:${main || (artist || '').split(',')[0]} ${title} audio` }; };
   let pls = 0, liked = 0, plays = 0; const counts = new Map(), recent = [];
   toast('Reading your Spotify data…', 120000);
   for (const j of jobs) {
-    let d; try { d = JSON.parse(j.text); } catch { continue; } const base = j.name.split('/').pop();
+    const base = j.name.split('/').pop();
+    if (/\.csv$/i.test(base)) {
+      const tracks = exportifyRows(j.text).map(r => { const t = mk(r.title, r.artist, r.uri, r.main); if (r.secs) { t.duration = r.secs; t.url += '#d=' + r.secs; } t.thumb = r.thumb; return t; });
+      if (!tracks.length) continue;
+      const name = base.replace(/\.csv$/i, '').replace(/_/g, ' ').trim() || 'Playlist';
+      if (/^liked songs$/i.test(name)) { addLiked(tracks); liked += tracks.length; continue; }
+      const o = { name, tracks, src: 'spotify-file', mode: 'music' }, k = S.playlists.findIndex(x => x.src === 'spotify-file' && x.name === name); k >= 0 ? S.playlists[k] = o : S.playlists.push(o); pls++;
+      continue;
+    }
+    let d; try { d = JSON.parse(j.text); } catch { continue; }
     if (/^Playlist\d*\.json$/i.test(base)) {
       for (const pl of d.playlists || []) {
         const tracks = (pl.items || []).map(it => it.track && mk(it.track.trackName, it.track.artistName, it.track.trackUri)).filter(Boolean); if (!tracks.length) continue;
@@ -316,10 +348,11 @@ async function importSpotifyFiles(files) {
     const all = [...counts.values()]; all.sort((a, b) => b.n - a.n).slice(0, 300).forEach(c => { const p = S.plays[c.t.id] ||= { track: c.t, count: 0 }; p.count = Math.max(p.count, c.n); plays++; });
     all.sort((a, b) => b.last.localeCompare(a.last)).slice(0, 40).reverse().forEach(c => { S.plays[c.t.id] ||= { track: c.t, count: c.n }; S.history.unshift(c.t); }); S.history = S.history.slice(0, 300);
   }
+  if (!pls && !liked && !plays) { toast('No songs found in that file', 6000); return; }
   save(); if (MODE() !== 'music') setMode('music'); else renderHome(); dots();
   toast(`Spotify imported: ${pls} playlists · ${liked} liked songs${plays ? ` · history for ${plays} songs` : ''}`, 7000); fillArt();
 }
-const spFile = document.createElement('input'); spFile.type = 'file'; spFile.accept = '.zip,.json'; spFile.multiple = true; spFile.style.display = 'none'; document.body.appendChild(spFile);
+const spFile = document.createElement('input'); spFile.type = 'file'; spFile.accept = '.zip,.json,.csv'; spFile.multiple = true; spFile.style.display = 'none'; document.body.appendChild(spFile);
 spFile.onchange = () => { const f = [...spFile.files]; spFile.value = ''; if (f.length) importSpotifyFiles(f); };
 
 async function spotifySignIn(cid) {
@@ -335,9 +368,10 @@ function panel(k) {
   if (k === 'youtube') return YT.signed_in ? out('yt') : note('Sign in with your Google email in a small window. Music goes to Music mode, videos to Video mode.') + go('yt-in', 'Sign in with Google');
   if (k === 'soundcloud') return SCL.signed_in ? out('sc') : note('Sign in with Google, Apple, Facebook or email in a small window.') + go('sc-in', 'Sign in to SoundCloud');
   if (k === 'spotify') return (SP.signed_in ? (SPD.on ? note('⚡ Direct streaming is on: Spotify songs play straight from Spotify (Premium, up to 320 kbps).') + it('sp-dx', 'Turn off direct streaming') : note('Make Spotify songs start instantly: stream them straight from Spotify with your Premium account.') + go('sp-d', '⚡ Stream straight from Spotify (Premium)')) + it('sp-imp', 'Import everything again') + it('sp-ref', 'Refresh') + it('sp-out', 'Sign out') : (SP.cid ? note('Opens Spotify in your browser. RI Music only asks to <b>read</b> your playlists and liked songs. It can never play, pause or change anything.') + go('sp-in', 'Sign in with Spotify') : ''))
-    + it('sp-file', 'Or import my Spotify data file ›', 'style="opacity:.8"')
+    + (SP.signed_in ? '' : note('No RI Music sign-in needed: open Exportify, log in with Spotify there, press <b>Export All</b>, then pick the zip here.') + it('open', 'Open Exportify ↗', 'data-url="https://exportify.net/"'))
+    + go('sp-file', 'Import a Spotify file (.zip, .csv)')
     + it('sp-adv', `${spAdv ? '▾' : '▸'} More: data file help, links, own API key`, 'style="opacity:.7"')
-    + (spAdv ? note('Data file: Spotify → Account → Privacy → <b>Download your data</b> (tick Account data, and Extended streaming history for plays). They email a .zip.') + it('open', 'Open Spotify privacy page ↗', 'data-url="https://www.spotify.com/account/privacy/"')
+    + (spAdv ? note('Spotify also gives you a data file, with your play history: Spotify → Account → Privacy → <b>Download your data</b> (tick Account data, and Extended streaming history for plays). They email a .zip.') + it('open', 'Open Spotify privacy page ↗', 'data-url="https://www.spotify.com/account/privacy/"')
       + `<textarea class="field" id="spLink" placeholder="Spotify playlist / album / song links, one per line"></textarea>${go('sp-link', 'Import from links')}` : '');
   if (k === 'local') return (ST.local || []).map(p => `<div class="it" data-a="loc-rm" data-p="${esc(p)}"><span>${esc(p.split('/').slice(-2).join('/'))}</span><span class="x">✕</span></div>`).join('')
     + note((ST.local || []).length ? 'Click ✕ to remove a folder.' : 'Add the folders where your music files live (mp3, flac, m4a, ogg, opus, wav).') + field('locPath', '~/Music') + go('loc-add', 'Add folder');
