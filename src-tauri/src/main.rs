@@ -1,6 +1,7 @@
 // no extra console window on Windows
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod spotdirect;
+mod spsync;
 mod store;
 mod yt;
 mod mods;
@@ -1350,6 +1351,15 @@ fn serve_spotify(s: &mut TcpStream, id: &str, range: Option<String>, cors: &str,
     let (mut left, mut buf) = (end - start + 1, vec![0u8; 32768]);
     while left > 0 { let n = match t.read(&mut buf[..(left.min(32768)) as usize]) { Ok(0) | Err(_) => break, Ok(n) => n }; if s.write_all(&buf[..n]).is_err() { break; } left -= n as u64; }
 }
+// playlists and liked songs in one go; web = the fallback sign-in through Spotify's web player
+#[tauri::command]
+async fn sp_sync(app: tauri::AppHandle, web: bool) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || spsync::sync(&app, web)).await.map_err(|e| e.to_string())?
+}
+#[tauri::command]
+fn sp_sync_status(app: tauri::AppHandle) -> bool { spsync::signed_in(&app) }
+#[tauri::command]
+fn sp_sync_logout(app: tauri::AppHandle) { spsync::sign_out(&app) }
 #[tauri::command]
 fn sp_direct_status() -> bool { spotdirect::signed_in() }
 #[tauri::command]
@@ -1828,7 +1838,7 @@ fn main() {
             #[cfg(target_os = "linux")] { let h = app.handle().clone(); tauri::async_runtime::spawn(async move { match mpris::start(h).await { Ok(c) => { let _ = mpris::MCONN.set(c); } Err(e) => eprintln!("mpris: {e}") } }); }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![mods::mods_list, mods::mods_open, sp_direct_refused, store::prep_submit, store::prep_state, store::store_info, yt_music_types, sp_direct_status, sp_direct_login, sp_direct_logout, sp_direct_url, set_opaque, search, stream_url, stream_info, match_tracks, ytm_radio, ytm_lyrics, now_set, notify, import_playlist, load_state, save_state, spotify_status, spotify_login, spotify_logout, spotify_library, spotify_tracks, log, selftest, scrobble_status, scrobble_lb, scrobble_lf_login, scrobble_lf_web, open_url, google_status, google_logout, google_login, google_library, google_tracks, yt_status, yt_logout, yt_login, yt_library, yt_tracks, video_url, spotify_link, sc_status, sc_logout, sc_login, sc_library, sc_tracks, local_add, local_remove, srv_status, srv_logout, srv_login, plex_login, srv_library, srv_tracks, scrobble_clear, scrobble, discord_set, radio_search, radio_facets, radio_click, radio_play, radio_now, autostart_get, autostart_set, cache_info, cache_clear, audio_outputs, audio_route, dl_list, dl_start, dl_remove, dl_open, gapless_files, media_set])
+        .invoke_handler(tauri::generate_handler![mods::mods_list, mods::mods_open, sp_direct_refused, store::prep_submit, store::prep_state, store::store_info, yt_music_types, sp_direct_status, sp_direct_login, sp_direct_logout, sp_sync, sp_sync_status, sp_sync_logout, sp_direct_url, set_opaque, search, stream_url, stream_info, match_tracks, ytm_radio, ytm_lyrics, now_set, notify, import_playlist, load_state, save_state, spotify_status, spotify_login, spotify_logout, spotify_library, spotify_tracks, log, selftest, scrobble_status, scrobble_lb, scrobble_lf_login, scrobble_lf_web, open_url, google_status, google_logout, google_login, google_library, google_tracks, yt_status, yt_logout, yt_login, yt_library, yt_tracks, video_url, spotify_link, sc_status, sc_logout, sc_login, sc_library, sc_tracks, local_add, local_remove, srv_status, srv_logout, srv_login, plex_login, srv_library, srv_tracks, scrobble_clear, scrobble, discord_set, radio_search, radio_facets, radio_click, radio_play, radio_now, autostart_get, autostart_set, cache_info, cache_clear, audio_outputs, audio_route, dl_list, dl_start, dl_remove, dl_open, gapless_files, media_set])
         .build(tauri::generate_context!())
         .expect("error while building RI Music")
         .run(|_app, event| {

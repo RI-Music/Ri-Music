@@ -44,8 +44,13 @@ pub async fn login() -> Result<(), String> {
     { let mut b = LOGIN_BUSY.lock().unwrap(); if *b { return Err("sign-in already open in your browser".into()); } *b = true; }
     let r = async {
         let tok = tauri::async_runtime::spawn_blocking(|| {
-            librespot_oauth::OAuthClientBuilder::new(CLIENT_ID, REDIRECT, vec!["streaming"]).open_in_browser().build().map_err(|e| e.to_string())?.get_access_token().map_err(|e| e.to_string())
+            librespot_oauth::OAuthClientBuilder::new(CLIENT_ID, REDIRECT, vec!["streaming", "user-read-private"]).open_in_browser().build().map_err(|e| e.to_string())?.get_access_token().map_err(|e| e.to_string())
         }).await.map_err(|e| e.to_string())??;
+        // librespot ends the whole program when a free account connects, so check the account type first
+        let t = tok.access_token.clone();
+        let me = tauri::async_runtime::spawn_blocking(move || crate::spsync::web_me(&t)).await.map_err(|e| e.to_string())?;
+        // if Spotify will not say (it often answers 429), connect as before
+        if me.map(|(_, product)| !product.is_empty() && product != "premium").unwrap_or(false) { return Err("Streaming straight from Spotify needs Premium".into()); }
         let r = connect(Credentials::with_access_token(tok.access_token)).await.map(|_| ());
         if r.is_ok() { REFUSED_UNTIL.store(0, std::sync::atomic::Ordering::Relaxed); if let Some(d) = DIR.get() { let _ = std::fs::remove_file(d.join("key-refused")); } }   // signed in anew: give it a fresh chance
         r
