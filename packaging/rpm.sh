@@ -12,7 +12,7 @@ Version:    $ver
 Release:    1
 Summary:    Light, glassy music player for Linux
 License:    GPL-3.0-only
-URL:        https://github.com/OmarHawash-Ri/RI-Music
+URL:        https://github.com/RI-Music/Ri-Music
 Requires:   libayatana-appindicator3.so.1()(64bit)
 Requires:   python3
 Requires:   xdg-utils

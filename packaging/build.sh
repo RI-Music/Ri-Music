@@ -34,7 +34,7 @@ Depends: libc6 (>= $glibc), libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0, lib
 Recommends: yt-dlp, pulseaudio-utils, libnotify-bin
 Section: sound
 Priority: optional
-Homepage: https://github.com/OmarHawash-Ri/RI-Music
+Homepage: https://github.com/RI-Music/Ri-Music
 Description: Light, glassy music player for Linux
  Songs, videos, synced lyrics, live radio and mods in one window.
 C
