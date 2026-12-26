@@ -560,7 +560,7 @@ fn set_opaque(app: tauri::AppHandle, on: bool) -> Result<(), String> {
 }
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
-    const OK: [&str; 7] = ["developer.spotify.com", "console.cloud.google.com", "www.last.fm", "discord.com", "listenbrainz.org", "accounts.spotify.com", "www.spotify.com"];
+    const OK: [&str; 8] = ["exportify.net", "developer.spotify.com", "console.cloud.google.com", "www.last.fm", "discord.com", "listenbrainz.org", "accounts.spotify.com", "www.spotify.com"];
     match host_of(&url) { Some(h) if OK.contains(&h.as_str()) => { open_browser(&url); Ok(()) } _ => Err("That link is not allowed".into()) }
 }
 
