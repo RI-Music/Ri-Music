@@ -1,6 +1,6 @@
 [package]
 name = "ri-music"
-version = "0.2.0"
+version = "0.2.5"
 edition = "2021"
 license = "GPL-3.0-only"
 
@@ -20,6 +20,8 @@ tauri-plugin-single-instance = "2"
 librespot-core = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93", default-features = false, features = ["rustls-tls-native-roots"] }
 librespot-audio = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93", default-features = false, features = ["rustls-tls-native-roots"] }
 librespot-metadata = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93", default-features = false, features = ["rustls-tls-native-roots"] }
+librespot-protocol = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93" }
+protobuf = "3"
 librespot-oauth = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93", default-features = false, features = ["rustls-tls-native-roots"] }
 
 tokio = { version = "1", features = ["time"] }

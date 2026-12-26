@@ -3746,14 +3746,16 @@ dependencies = [
 
 [[package]]
 name = "ri-music"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "base64 0.22.1",
  "librespot-audio",
  "librespot-core",
  "librespot-metadata",
  "librespot-oauth",
+ "librespot-protocol",
  "md5",
+ "protobuf",
  "serde",
  "serde_json",
  "sha2 0.10.9",
