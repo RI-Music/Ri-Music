@@ -94,7 +94,9 @@ The first start builds the app and takes some minutes. If the window stays blank
 
 ## Spotify
 
-Make a free app on [developer.spotify.com](https://developer.spotify.com/dashboard) with the redirect address that Settings shows, and paste its Client ID in **Settings > Sources & accounts**. To build your id in, set `RI_SPOTIFY_CLIENT_ID` while building.
+**Sync without a developer key:** **Sources & accounts > Spotify > Sign in and sync my Spotify** brings over your playlists and liked songs. It uses the sign-in of Spotify's own desktop app (the method [Mystify](https://github.com/Angelydapeely56/Mystify) uses), with Spotify's web player as a second try. Spotify does not offer either to other apps, so it can stop working, or Spotify can restrict an account that uses it. If you would rather not, export a zip with [Exportify](https://exportify.net) and import it.
+
+**With your own API key:** make a free app on [developer.spotify.com](https://developer.spotify.com/dashboard) with the redirect address that Settings shows, and paste its Client ID in **Settings > Sources & accounts**. To build your id in, set `RI_SPOTIFY_CLIENT_ID` while building.
 
 ## How it is put together
 
