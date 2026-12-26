@@ -6,7 +6,7 @@
 
 **A light, glassy music player for Linux and Windows.**<br>Songs, videos, synced lyrics, live radio and mods in one window.
 
-[**Download**](https://github.com/OmarHawash-Ri/RI-Music/releases/latest) · [Website](https://omarhawash-ri.github.io/RI-Music/) · [What it can do](#what-it-can-do) · [How it works](#how-it-works) · [Make a mod](docs/MODS.md)
+[**Download**](https://github.com/RI-Music/Ri-Music/releases/latest) · [Website](https://ri-music.github.io/Ri-Music/) · [What it can do](#what-it-can-do) · [How it works](#how-it-works) · [Make a mod](docs/MODS.md)
 
 <img src="docs/images/demo.gif" width="860" alt="Playing a song, opening the player with moving lyrics and switching on a mod">
 
@@ -53,19 +53,22 @@ The screen is plain HTML, CSS and JavaScript. A small Rust program behind it fin
 
 ## Download
 
-Get the newest version from [**Releases**](https://github.com/OmarHawash-Ri/RI-Music/releases/latest). It needs a 64-bit PC with Windows 10 or 11, or a recent Linux: Ubuntu 24.04, Debian 13, Fedora 40 or newer.
+Get the newest version from [**Releases**](https://github.com/RI-Music/Ri-Music/releases/latest). It needs a 64-bit PC.
 
-**Windows (beta):** download the `windows-x64.zip`, unpack it and run `ri-music.exe`. Windows may warn that the file is not signed: choose *More info*, then *Run anyway*. It has not had daily use yet, so please open an issue if something is wrong.
+| Your computer | File | How |
+| --- | --- | --- |
+| Windows 10 / 11 (**beta**) | `...-setup.exe` (or the `.zip`) | run it |
+| Ubuntu 22.04+, Debian 12+, Mint 21+, Pop!_OS | `.deb` | `sudo apt install ./ri-music_*.deb` |
+| Fedora | `.rpm` | `sudo dnf install ./ri-music-*.rpm` |
+| openSUSE | `.rpm` | `sudo zypper install ./ri-music-*.rpm` |
+| Arch, Manjaro, EndeavourOS | `.pkg.tar.zst` | `sudo pacman -U ./ri-music-*.pkg.tar.zst` |
+| Any other Linux | `.AppImage` | `chmod +x RI-Music-*.AppImage`, then run it (needs `python3`) |
 
-**Ubuntu, Debian, Mint, Pop!_OS:** download the `.deb`, then
+A `.tar.gz` is there too, if you prefer to unpack and run `./install.sh`. Alpine and other musl systems, and ARM computers, are not covered.
 
-```bash
-sudo apt install ./ri-music_*_amd64.deb
-```
+Windows may warn that the file is not signed: choose *More info*, then *Run anyway*. It has not had daily use yet, so please open an issue if something is wrong.
 
-**Other Linux:** download the `.tar.gz`, unpack it, and run `./install.sh` inside to add it to your app menu. You need WebKitGTK 4.1, libayatana-appindicator, the GStreamer plugins and `yt-dlp` from your package manager (names for Fedora and Arch are below).
-
-If the window stays blank, start it with `RI_SAFE_RENDER=1 ri-music`.
+With the `.tar.gz` you install WebKitGTK 4.1, libayatana-appindicator, the GStreamer plugins and `yt-dlp` yourself (names are below). If the window stays blank, start the app with `RI_SAFE_RENDER=1`.
 
 ## Build it yourself
 
@@ -104,7 +107,7 @@ Make a free app on [developer.spotify.com](https://developer.spotify.com/dashboa
 | `src-tauri/src/yt.rs` | fast YouTube lookups and downloads |
 | `src-tauri/src/store.rs` | songs on disk, preparing what comes next |
 | `widget/` | KDE Plasma lyrics widgets |
-| `packaging/build.sh` | makes the `.deb` and `.tar.gz` for a release |
+| `packaging/` | scripts that make the release files (`.deb`, `.rpm`, Arch, AppImage, `.tar.gz`, Windows setup) |
 
 Tests: `cd src-tauri && cargo test --release`. Your library, settings and log (`ri.log`) are in `~/.local/share/app.ri.music`.
 
