@@ -1,0 +1,11 @@
+# RI Music
+
+> A light, glassy music player with spinning records, synced lyrics and live radio. Made by Omar Hawash (Ri).
+
+Latest version at the time of writing: 0.4.0
+Platforms and files: Windows .exe and .zip; macOS .dmg (test version); Linux AppImage, .deb (Debian, Ubuntu), .rpm (Fedora), .pkg.tar.zst (Arch), .tar.gz
+
+- Website: https://ri-music.github.io/Ri-Music/
+- Download (always the newest): https://github.com/RI-Music/Ri-Music/releases/latest
+- Source and documentation: https://github.com/RI-Music/Ri-Music
+- More projects by the same author: https://omarh.pages.dev/projects/
