@@ -1,16 +1,12 @@
 <div align="center">
 
-<a href="https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU"><img src="https://raw.githubusercontent.com/RI-Music/Ri-Music/main/docs/images/support.svg" height="50" alt="Buy me a coffee (PayPal)"></a>&nbsp;&nbsp;<a href="https://www.instagram.com/ri.projects"><img src="https://raw.githubusercontent.com/RI-Music/Ri-Music/main/docs/images/instagram-ri.svg" height="50" alt="Instagram @ri.projects"></a>
-
-</div>
-
-<div align="center">
-
 <img src="assets/ri-128.png" width="96" alt="RI Music logo">
 
 # RI Music
 
 [![Release](https://img.shields.io/github/v/release/RI-Music/Ri-Music?color=e8476a)](https://github.com/RI-Music/Ri-Music/releases/latest) [![License](https://img.shields.io/badge/license-GPL--3.0-8b7bff)](LICENSE) ![Linux and Windows](https://img.shields.io/badge/runs%20on-Linux%20%7C%20Windows-34c98a)
+
+<a href="https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU"><img src="https://raw.githubusercontent.com/RI-Music/Ri-Music/main/docs/images/support.svg" height="50" alt="Buy me a coffee (PayPal)"></a>&nbsp;&nbsp;<a href="https://www.instagram.com/ri.projects"><img src="https://raw.githubusercontent.com/RI-Music/Ri-Music/main/docs/images/instagram-ri.svg" height="50" alt="Instagram @ri.projects"></a>
 
 **A light, glassy music player for Linux and Windows.**<br>Songs, videos, big lyrics, live radio and a DJ that mixes on the beat, in one window.
 
