@@ -1,7 +1,7 @@
 
 /* ---------- Mac only, added by mac.yml at build time (RI_SELFTEST=mac): real streams, clock speed, lyrics ---------- */
 invoke('selftest').then(async m => {
-  if (m !== 'mac') return; const sl = ms => new Promise(r => setTimeout(r, ms)), L = x => log('mac test: ' + x);
+  if (m !== 'mac') return; const sl = ms => new Promise(r => setTimeout(r, ms)), L = x => alog('mac test: ' + x);
   const rate = async get => { const c0 = get(), w0 = performance.now(); await sl(3000); return ((get() - c0) / (performance.now() - w0) * 1000).toFixed(2); };
   await sl(3000);
   try { // how fast do the clocks of this computer run, without any of the app's sound effects?
