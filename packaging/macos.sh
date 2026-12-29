@@ -38,5 +38,6 @@ codesign --force -s - "$app"
 codesign --verify --deep --strict "$app"
 mkdir dist/dmg; cp -R "$app" dist/dmg/; ln -s /Applications dist/dmg/Applications
 cp packaging/macos-readme.txt "dist/dmg/READ ME FIRST.txt"
-hdiutil create -volname "RI Music" -srcfolder dist/dmg -ov -format UDZO "dist/RI-Music-$ver-mac.dmg"
+# GitHub's Macs sometimes still hold the folder ("Resource busy"): try again
+for i in 1 2 3 4 5; do hdiutil create -volname "RI Music" -srcfolder dist/dmg -ov -format UDZO "dist/RI-Music-$ver-mac.dmg" && break; [ $i = 5 ] && exit 1; sleep 15; done
 rm -rf dist/dmg
