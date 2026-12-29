@@ -9,4 +9,7 @@ Needs macOS 13 (Ventura) or newer. Nothing else has to be installed.
 
 On macOS 13 or 14 you can instead: hold the Control key, click the app, choose Open, then Open.
 
+While the equalizer or another sound effect is on, songs cannot be slowed down on a Mac:
+"Slowed + reverb" gives the reverb at normal speed.
+
 This is a test version: it does not update itself.
