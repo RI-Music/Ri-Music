@@ -12,7 +12,17 @@
 
 <img src="docs/images/demo.gif" width="860" alt="Playing a song, opening the player with moving lyrics and switching on a mod">
 
+<br><br>
+
+<a href="https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU"><img src="docs/images/donate.svg" width="200" alt="Donate with PayPal"></a>
+
 </div>
+
+## What is RI Music?
+
+RI Music is a free, open source music player for your computer (Linux and Windows). You search for a song, press play, and it plays, without ads and without needing an account.
+
+It brings the places your music lives into one window: YouTube Music, YouTube, SoundCloud, your own files and your home music server. Songs you play are saved on your computer, so they start at once the next time. The player is built around a record: a turntable whose arm follows the song, big lyrics that move with the words, and **DJ Ri**, which blends one song into the next on the beat.
 
 ## A look inside
 
@@ -23,6 +33,8 @@
 | <img src="docs/images/library.webp" alt="Playlists shown like record spines on a shelf"> | <img src="docs/images/radio.webp" alt="Radio stations and countries"> |
 | **Up next: drag songs where you want them** | **Search that finds it in three letters** |
 | <img src="docs/images/queue.webp" alt="The list of coming songs, one being dragged"> | <img src="docs/images/search.webp" alt="Search suggestions with songs from the library"> |
+| **The Apple theme** | **Light mode** |
+| <img src="docs/images/apple.webp" alt="Home screen in the Apple theme"> | <img src="docs/images/light.webp" alt="Home screen in light colours"> |
 | **Mods: change the sound and the look** | **Equalizer and sound settings** |
 | <img src="docs/images/mods.webp" alt="The Mods page in Settings"> | <img src="docs/images/audio.webp" alt="Equalizer with ten bands"> |
 | **The Noir mod** | **Terminal + Old TV + Neon together** |
@@ -32,17 +44,49 @@
 
 ## What it can do
 
-- **Many sources:** YouTube Music, YouTube, SoundCloud, local files, Navidrome / Subsonic, Jellyfin and Plex. Your Spotify playlists and liked songs show up too.
-- **Quick:** a new song starts in about a second. A song you played before starts from disk almost at once.
-- **Keeps going:** if a stream breaks or the internet drops, the song continues from the same second.
-- **Easy on your laptop:** about 0.1% of a processor core when idle. **Light mode** (no blur, nothing spins) turns on by itself on small computers, and you can switch it on anywhere.
-- **DJ Ri:** finds the beat of two songs and blends them in time. All on your computer, with no AI models to download. **DJ mix** plays a whole playlist in an order that blends well.
+### Find and play
+- **Many sources:** YouTube Music, YouTube, SoundCloud, local files, Navidrome / Subsonic, Jellyfin and Plex.
+- **Your Spotify lists:** bring over playlists and liked songs; the songs play from YouTube Music.
+- **Search that helps:** recent searches, your own library first, then suggestions while you type.
+- **Videos** without ads, and **live radio** from all over the world, by genre or country.
+- **Quick:** a new song starts in about a second, and a song you played before almost at once.
+
+### The player
 - **A turntable that works:** the arm follows the song. Click it to play or stop, drag it to jump.
-- **Lyrics** that follow the song, from LRCLIB and YouTube Music.
-- **Sound:** 10-band equalizer, crossfade, gapless playback, skip silence, volume levelling.
-- **Radio:** thousands of live stations, by genre or country.
+- **Big lyrics** that follow the words, from LRCLIB and YouTube Music.
+- **Up next:** drag songs into order, send one to the front, or empty the list.
+- **Similar songs** and AutoPlay when your list runs out.
+- **Mini player,** media keys, a tray icon and lyrics widgets for KDE Plasma.
+
+### DJ Ri
+- **What it is:** a DJ built into the app. Turn it on in Settings > Playback & DJ.
+- **What it does:** finds the beat of two songs and blends them in time. When their speeds are too far apart, it rides a filter instead.
+- **Whole playlists:** *DJ mix* plays a list in an order that blends well, and *Save smooth order* keeps that order.
+- It runs on your computer, with no AI models to download. Beat finding can misjudge some songs.
+
+### Sound
+- 10-band equalizer, crossfade, gapless playback, skip silence, volume levelling.
+- SponsorBlock skips the talking parts of music videos. A sleep timer fades out.
+
+### Your library
+- Playlists shown as record spines on a shelf, or as a 3D cover flow.
+- **Downloads** as normal audio files, so they play with no internet.
+- Scrobbling to Last.fm and ListenBrainz, and Discord status.
+
+### Make it yours
+- 12 themes, including an Apple-like one, in dark and light.
 - **Mods:** slowed + reverb, nightcore, 8D, lo-fi, karaoke, seven looks, and [your own](docs/MODS.md).
-- **Downloads,** a mini player, media keys, scrobbling, and lyrics widgets for KDE Plasma.
+- Your own keyboard shortcuts and CSS.
+
+### Light on your computer
+It rests when you are not using it. **Light mode** (no blur, nothing spins) turns on by itself on small computers, and you can switch it on anywhere.
+
+### Privacy
+No account needed, no analytics or tracker, and no server of ours: your library stays on your computer. Songs, searches and lyrics are requested from the music and lyrics services you use.
+
+## Support
+
+RI Music is free. If you like it, you can [**donate with PayPal**](https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU).
 
 ## How it works
 
