@@ -16,7 +16,6 @@ window.setMode = m => { if (!keepView) window.VIEW = 'home'; return _setMode(m);
 function closePanels() {
   try { window.SETTINGS?.close(); } catch {}
   const st = $('#stage'); if (st && !st.classList.contains('hidden')) { try { toggleStage(); } catch { st.classList.add('hidden'); } }
-  const qd = $('#queue'); if (qd) { qd.classList.remove('open'); $('#npQueue')?.classList.remove('on'); }
   try { unpop(); } catch {}
 }
 function nav(what) {

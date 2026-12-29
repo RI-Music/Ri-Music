@@ -17,7 +17,7 @@ function applySkin() {
   $('#npAuto').classList.toggle('on', n.auto); $('#qAutoSw').classList.toggle('on', n.auto);
   qd.querySelectorAll('.q-seg button').forEach(b => b.classList.toggle('on', b.dataset.m === n.mode));
   $('#qAutoSub').textContent = n.mode === 'discovery' ? 'Similar music, selected to play next' : 'More of what you already love';
-  layoutArc(); arm();
+  layoutArc(); arm(true);
 }
 
 /* ---------- track + state painting ---------- */
@@ -25,7 +25,7 @@ function paint(t) {
   if (!t) return; const art = t.thumb || 'ri.png';
   $('#npArt').src = art; $('#posterArt').src = art; $('#record').style.setProperty('--art', `url('${art}')`);
   $('#stFrom').textContent = 'Playing from ' + (FROM[t.source] || 'your library'); $('#npLine').textContent = ''; $('#npUpH').textContent = 'Up next'; heart(); renderUp();
-  if (qd.classList.contains('open')) renderQueue();
+  $('#npQn').textContent = Math.max(0, queue.length - qi - 1) || ''; if (qd.classList.contains('open')) renderQueue();
 }
 const heart = () => setHeart($('#npHeart'), !!cur && S.liked.includes(cur.id));
 function renderUp() {
@@ -42,10 +42,10 @@ hooks.onBegin.push(t => { lyricsFor(t).then(r => { if (cur === t) setLyrState(r)
 let lastArm = 0;
 hooks.onTime.push((p, ct, d) => {
   if (!open() || !d) return; const k = ct / d;
-  if (!npSeeking) { $('#npSeek').value = k * 1000; fillR($('#npSeek')); }
+  if (!npSeeking) { $('#npSeek').value = k * 1000; $('#npFill').style.width = k * 100 + '%'; }
   $('#npCur').textContent = fmt(ct); $('#npDur').textContent = fmt(d); $('#arcCur').textContent = fmt(ct); $('#arcDur').textContent = fmt(d);
   if (arcLen) { $('#arcProg').style.strokeDashoffset = arcLen * (1 - k); }
-  const now = performance.now(); if (now - lastArm > 4000) { lastArm = now; arm(); }
+  const now = performance.now(); if (now - lastArm > 900) { lastArm = now; arm(); }
 });
 const fillR = el => el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%');
 
@@ -63,17 +63,32 @@ function layoutArc() {
 }
 new ResizeObserver(() => layoutArc()).observe($('#npVisual'));
 
-/* ---------- tonearm: its place on the record is how far through the whole playlist you are; click it to lift / drop the needle ---------- */
-let armDeg = -999, armPlaying = null;
+/* ---------- tonearm: the needle travels inwards as the song plays. Stopped, the arm rests beside the record.
+   Click it to play or pause; drag it over the record to move through the song. ---------- */
+const armEl = $('.tonearm'), AX = 930, AY = 90, ARM = 560, FAR = Math.hypot(AX - 500, AY - 500), TO_MID = Math.atan2(500 - AY, 500 - AX) * 180 / Math.PI;
+const OUT = 405, IN = 205, PARK = -13;                                    // first groove, last groove (on a 1000 wide deck), and the resting angle
+const degFor = r => TO_MID - Math.acos((FAR * FAR + ARM * ARM - r * r) / (2 * FAR * ARM)) * 180 / Math.PI - 90;
+let armDeg = -999, armPlaying = null, armDrag = null;
+function setArm(deg) { armDeg = deg; armEl.style.setProperty('--arm', deg.toFixed(2) + 'deg'); }
 function arm(force) {
-  const t = $('.tonearm'); if (!t) return; const d = au().duration || 0, within = d ? Math.min(1, au().currentTime / d) : 0, lifted = au().paused || !cur;
-  const k = Math.min(1, ((qi < 0 ? 0 : qi) + within) / Math.max(1, queue.length));
-  const deg = lifted ? -30 : -8 + k * 11;
-  if (armPlaying !== !lifted) { armPlaying = !lifted; t.classList.add('swing'); setTimeout(() => t.classList.remove('swing'), 1000); }   // glide only when it lifts or lands
-  else if (!force && Math.abs(deg - armDeg) < .08) return;                                                                          // progress creeps in rare, tiny steps
-  armDeg = deg; t.style.setProperty('--arm', deg.toFixed(2) + 'deg');
+  if (armDrag?.moved) return; const p = au(), k = finiteDur(p) ? Math.min(1, Math.max(0, p.currentTime / p.duration)) : 0, down = !p.paused && !!cur, deg = down ? degFor(OUT - (OUT - IN) * k) : PARK;
+  if (armPlaying !== down) { armPlaying = down; armEl.classList.toggle('down', down); armEl.classList.add('swing'); clearTimeout(arm.t); arm.t = setTimeout(() => armEl.classList.remove('swing'), 1000); }   // glides over when it lifts or lands
+  else if (!force && Math.abs(deg - armDeg) < .06) return;                 // in between it creeps in tiny steps, which costs nothing
+  setArm(deg);
 }
-$('.tonearm').addEventListener('click', () => toggle());
+const armAngle = e => { const b = armEl.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 1000 - AX, y = (e.clientY - b.top) / b.height * 1000 - AY; return Math.atan2(y, x) * 180 / Math.PI - 90; };
+const armK = deg => { const a = (TO_MID - 90 - deg) * Math.PI / 180, r = Math.sqrt(Math.max(0, FAR * FAR + ARM * ARM - 2 * FAR * ARM * Math.cos(a))); return (OUT - r) / (OUT - IN); };
+const armG = $('#armG');
+armG.addEventListener('pointerdown', e => { if (e.button) return; e.stopPropagation(); armDrag = { from: armAngle(e), deg: armDeg, x: e.clientX, y: e.clientY, moved: false }; try { armG.setPointerCapture(e.pointerId); } catch {} });
+armG.addEventListener('pointermove', e => {
+  if (!armDrag) return; if (!armDrag.moved && Math.hypot(e.clientX - armDrag.x, e.clientY - armDrag.y) < 5) return; if (!finiteDur(au())) return;
+  armDrag.moved = true; armEl.classList.add('held'); const deg = Math.max(PARK, Math.min(degFor(IN), armDrag.deg + armAngle(e) - armDrag.from)); setArm(deg); armDrag.k = armK(deg);
+  say(armDrag.k < -.04 ? 'Stop' : fmt(Math.max(0, Math.min(1, armDrag.k)) * au().duration));
+});
+const armUp = ok => { const d = armDrag; armDrag = null; armEl.classList.remove('held'); if (!d || !ok) return arm(true); if (!d.moved) return toggle();
+  if (d.k < -.04) { if (!au().paused) toggle(); return arm(true); }        // put back on its rest
+  au().currentTime = Math.max(0, Math.min(.995, d.k)) * au().duration; if (au().paused) toggle(); setTimeout(() => arm(true), 60); };
+armG.addEventListener('pointerup', () => armUp(true)); armG.addEventListener('pointercancel', () => armUp(false)); armG.addEventListener('click', e => e.stopPropagation());
 
 /* ---------- controls ---------- */
 $('#npPlay').onclick = () => toggle(); $('#npPrev').onclick = () => prev(); $('#npNext').onclick = () => next();
@@ -103,19 +118,27 @@ rec.addEventListener('pointerup', endScrub); rec.addEventListener('pointercancel
 rec.addEventListener('dblclick', e => { const r = rec.getBoundingClientRect(); skipBy(e.clientX < r.left + r.width / 2 ? -10 : 10); });
 addEventListener('keydown', e => { if (!open() || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') { spinRec(1); say('+10s'); } else if (e.key === 'ArrowLeft') { spinRec(-1); say('−10s'); } });
 let npSeeking = false; const sk = $('#npSeek');
-sk.oninput = () => { npSeeking = true; fillR(sk); $('#npCur').textContent = fmt(sk.value / 1000 * (au().duration || 0)); };
+sk.oninput = () => { npSeeking = true; $('#npFill').style.width = sk.value / 10 + '%'; $('#npCur').textContent = fmt(sk.value / 1000 * (au().duration || 0)); };
 sk.onchange = () => { au().currentTime = sk.value / 1000 * (au().duration || 0); npSeeking = false; };
 const nv = $('#npVol'); nv.value = S.vol ?? 80; fillR(nv);
 nv.oninput = () => { fillR(nv); $('#vol').value = nv.value; $('#vol').oninput({ target: $('#vol') }); };
 $('#vol').addEventListener('input', () => { nv.value = $('#vol').value; fillR(nv); });
 // the list was hidden until now, so it could not scroll along: go to the line being sung at once
-const jumpLyr = () => { lyrIdx = -1; syncLyrics(au().currentTime); };
-const lyr$ = () => { st.classList.toggle('lyrics-open'); $('#npLyrBtn').classList.toggle('on', st.classList.contains('lyrics-open')); jumpLyr(); };
-$('#npLyrBtn').onclick = lyr$; $('#npLine').onclick = lyr$;
-$('#lyricsBtn').onclick = () => { if (!open()) { toggleStage(); st.classList.add('lyrics-open'); $('#npLyrBtn').classList.add('on'); jumpLyr(); } else lyr$(); };
+const jumpLyr = () => { lyrIdx = -1; syncLyrics(au().currentTime - LAG()); };
+// what the left side shows: the lyrics, the songs that come next, or similar songs
+function showTab(t) {
+  st.dataset.tab = t; st.classList.toggle('lyrics-open', t === 'lyrics'); qd.classList.toggle('open', t === 'queue');
+  $('#npTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('#npLyrBtn').classList.toggle('on', t === 'lyrics'); $('#npQueue').classList.toggle('on', t === 'queue');
+  if (t === 'lyrics') jumpLyr(); if (t === 'queue') { renderQueue(); $('#queueList').scrollTop = 0; if (N().auto) autoplay(); } if (t === 'similar') similar();
+}
+$('#npTabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); };
+$('#npLyrBtn').onclick = $('#npLine').onclick = () => showTab('lyrics'); $('#npQueue').onclick = () => showTab(st.dataset.tab === 'queue' ? 'lyrics' : 'queue');
+const openTab = t => { if (!open()) { toggleStage(); showTab(t); } else if (st.dataset.tab === t) toggleStage(); else showTab(t); };
+$('#lyricsBtn').onclick = () => openTab('lyrics'); $('#queueBtn').onclick = () => openTab('queue');
+Object.assign(window.NPX, { showTab, openTab });
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  if (qd.classList.contains('open')) { qd.classList.remove('open'); $('#npQueue').classList.remove('on'); } else if (open()) toggleStage();
+  if (open()) toggleStage();
 });
 
 /* ---------- poster: the half circle is a slider, drag along it to move through the song ---------- */
@@ -151,17 +174,49 @@ $('#npMore').onclick = e => {
   const cc = $('#recCol'); cc.oninput = () => { n.custom = cc.value; n.col = 'custom'; save(); applySkin(); };
 };
 
-/* ---------- queue + autoplay ---------- */
+/* ---------- queue: drag a song to move it, or send it to the front ---------- */
+const queueChanged = () => { pre = null; planned = -1; renderQueue(); renderUp(); prefetch(); };
 function renderQueue() {
-  const up = queue.slice(qi + 1), L = $('#queueList');
-  L.innerHTML = up.length ? up.map((t, i) => `<div class="qi" data-i="${qi + 1 + i}"><img loading="lazy" src="${esc(t.thumb || 'ri.png')}" onerror="this.src='ri.png'"><div class="qt"><b>${esc(t.title)}</b><span>${esc(t.artist)}${t.auto ? ' · autoplay' : ''}</span></div><button class="qx" title="Remove">✕</button></div>`).join('') : '<div class="q-empty">Nothing queued. AutoPlay will pick similar songs when this one ends.</div>';
-  L.querySelectorAll('.qi').forEach(el => {
-    const i = +el.dataset.i;
-    el.onclick = e => { if (e.target.closest('.qx')) { queue.splice(i, 1); pre = null; planned = -1; renderQueue(); return; } qi = i; playCurrent(); };
-  });
+  const up = queue.slice(qi + 1), L = $('#queueList'), y = L.scrollTop, row = (t, i) => `<div class="qi" data-i="${qi + 1 + i}"><i class="qg" title="Drag to move">${IC('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>')}</i><img loading="lazy" src="${esc(t.thumb || 'ri.png')}" onerror="this.src='ri.png'" alt=""><div class="qt"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div><span class="qd">${t.duration ? fmt(t.duration) : ''}</span><button class="qf" title="Play next">${IC('<path d="M12 19V6M6 11l6-6 6 6"/>')}</button><button class="qx" title="Remove">${I.close}</button></div>`;
+  $('#npQn').textContent = up.length || '';
+  const a = up.findIndex(t => t.auto);
+  L.innerHTML = up.length ? up.map((t, i) => (i === 0 && a !== 0 ? '<h4>Next in your queue</h4>' : i === a ? '<h4>Then AutoPlay picks</h4>' : '') + row(t, i)).join('') : '<div class="q-empty">Nothing queued. AutoPlay picks similar songs when this one ends.</div>';
+  L.scrollTop = y;
 }
-$('#npQueue').onclick = () => { const o = qd.classList.toggle('open'); $('#npQueue').classList.toggle('on', o); if (o) { renderQueue(); if (N().auto) autoplay(); } };
-$('#qClose').onclick = () => { qd.classList.remove('open'); $('#npQueue').classList.remove('on'); };
+{ const L = $('#queueList'); let g = null;
+  L.addEventListener('click', e => {
+    const el = e.target.closest('.qi'); if (!el || e.target.closest('.qg')) return; const i = +el.dataset.i;
+    if (e.target.closest('.qx')) { queue.splice(i, 1); return queueChanged(); }
+    if (e.target.closest('.qf')) { const [t] = queue.splice(i, 1); delete t.auto; queue.splice(qi + 1, 0, t); return queueChanged(); }
+    qi = i; playCurrent();
+  });
+  L.addEventListener('contextmenu', e => { const el = e.target.closest('.qi'), t = el && queue[+el.dataset.i]; if (t) { e.preventDefault(); trackMenu(t, e.clientX, e.clientY, {}); } });
+  L.addEventListener('pointerdown', e => { const h = e.target.closest('.qg'); if (!h || e.button) return; e.preventDefault(); const el = h.closest('.qi'); g = { el, i: +el.dataset.i, y: e.clientY, h: el.offsetHeight, to: +el.dataset.i, top: L.scrollTop }; el.classList.add('drag'); try { L.setPointerCapture(e.pointerId); } catch {} });
+  L.addEventListener('pointermove', e => {
+    if (!g) return; const b = L.getBoundingClientRect(); if (e.clientY < b.top + 40) L.scrollTop -= 8; else if (e.clientY > b.bottom - 40) L.scrollTop += 8;
+    const dy = e.clientY - g.y + L.scrollTop - g.top; g.el.style.transform = `translateY(${dy}px)`; g.to = Math.max(qi + 1, Math.min(queue.length - 1, g.i + Math.round(dy / g.h)));
+    L.querySelectorAll('.qi').forEach(x => { if (x === g.el) return; const i = +x.dataset.i; x.style.transform = i > g.i && i <= g.to ? `translateY(${-g.h}px)` : i < g.i && i >= g.to ? `translateY(${g.h}px)` : ''; });
+  });
+  const drop = () => { if (!g) return; const { i, to } = g; g = null; if (to !== i) { const [t] = queue.splice(i, 1), before = queue[to - 1]; if (!(before?.auto && to - 1 > qi)) delete t.auto; else t.auto = true; queue.splice(to, 0, t); } queueChanged(); };
+  L.addEventListener('pointerup', drop); L.addEventListener('pointercancel', drop);
+}
+$('#qClear').onclick = () => { if (queue.length <= qi + 1) return; queue = queue.slice(0, qi + 1); queueChanged(); toast('Queue emptied', 5000); };
+// "Play next" and "Add to queue" from any menu. Your own songs always come before AutoPlay's picks.
+window.queueNext = t => { if (!cur) return playList([t], 0); const { auto, ...x } = t; queue.splice(qi + 1, 0, x); queueChanged(); if (shuffle) planned = qi + 1; toast('Playing next'); };
+window.queueAdd = t => { if (!cur) return playList([t], 0); const { auto, ...x } = t; let i = queue.findIndex((q, k) => k > qi && q.auto); if (i < 0) i = queue.length; queue.splice(i, 0, x); queueChanged(); toast('Added to queue'); };
+
+/* ---------- similar songs ---------- */
+let simFor = null;
+async function similar() {
+  const L = $('#npSim'), t = cur; if (!t || simFor === t.id) return; simFor = t.id; L.innerHTML = '<div class="spin-l"></div>';
+  let l = []; try { if (!isLive(t)) { await getUrl(t).catch(() => {}); const m = (t.url || '').match(/[?&]v=([\w-]{6,})/); if (m) l = await invoke('ytm_radio', { videoId: m[1] }); } } catch (e) { logm('similar: ' + e); }
+  if (cur !== t) return; l = l.filter(x => x.id !== t.id).slice(0, 40); ctxLists.similar = l;
+  L.innerHTML = l.length ? l.map((x, i) => `<div class="qi" data-i="${i}"><img loading="lazy" src="${esc(x.thumb || 'ri.png')}" onerror="this.src='ri.png'" alt=""><div class="qt"><b>${esc(x.title)}</b><span>${esc(x.artist)}</span></div><span class="qd">${x.duration ? fmt(x.duration) : ''}</span><button class="qf" title="Play next">${IC('<path d="M12 5v14M5 12h14"/>')}</button></div>`).join('') : '<div class="q-empty">No similar songs found for this one.</div>'; if (!l.length) simFor = null;
+}
+$('#npSim').onclick = e => { const el = e.target.closest('.qi'), t = el && ctxLists.similar?.[+el.dataset.i]; if (!t) return; if (e.target.closest('.qf')) { queueNext(t); el.classList.add('added'); } else { const { auto, ...x } = t; queue.splice(qi + 1, 0, x); qi++; planned = -1; playCurrent(); } };
+hooks.onBegin.push(() => { if (st.dataset.tab === 'similar' && open()) similar(); });
+
+/* ---------- autoplay ---------- */
 const flipAuto = () => { N().auto = !N().auto; save(); applySkin(); if (N().auto) autoplay(); };
 $('#npAuto').onclick = flipAuto; $('#qAuto').onclick = flipAuto;
 qd.querySelectorAll('.q-seg button').forEach(b => b.onclick = e => { e.stopPropagation(); N().mode = b.dataset.m; save(); queue = queue.filter((t, i) => i <= qi || !t.auto); pre = null; planned = -1; applySkin(); autoplay().then(renderQueue); });
@@ -249,6 +304,6 @@ Object.assign(window.RI = window.RI || {}, {
     const w = line.trim().split(/\s+/); el.innerHTML = `<span class="big">${esc(w[0])}</span>${esc(w.slice(1).join(' '))}`;
   },
 });
-const oldInit = window.RI.init; window.RI.init = async function () { applySkin(); nv.value = S.vol ?? 80; fillR(nv); if (cur) paint(cur); restoreLast(); return oldInit?.apply(this, arguments); };
+const oldInit = window.RI.init; window.RI.init = async function () { applySkin(); showTab('lyrics'); nv.value = S.vol ?? 80; fillR(nv); if (cur) paint(cur); restoreLast(); return oldInit?.apply(this, arguments); };
 applySkin();
 })();

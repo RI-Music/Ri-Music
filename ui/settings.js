@@ -2,16 +2,16 @@
 // Ideas from YesPlayMusic (accent palette, lyric options, shortcut recorder) and Pear Desktop (plugin toggles); fresh code.
 (() => {
 const P = window.PLX, NP = window.NPX;
-const SYS0 = { cacheMb: 0, close: 'quit', lyrSize: 1, lyrAlign: 'left', cards: 'disc', theme: 'dark', css: '', lyrBg: 'blur', lyrTime: false, mini: 'solid', skipDis: true };
+const SYS0 = { cacheMb: 0, close: 'quit', lyrSize: 1, lyrAlign: 'left', cards: 'disc', theme: 'dark', css: '', lyrBg: 'blur', lyrTime: false, mini: 'solid', skipDis: true, suggest: true, songGb: 3 };
 const Y = () => { S.sys ||= {}; for (const k in SYS0) if (!(k in S.sys)) S.sys[k] = SYS0[k]; return S.sys; };
 const ACCENTS = [['Lilac', '#a78bfa'], ['Sky', '#38bdf8'], ['Mint', '#34d399'], ['Sun', '#fbbf24'], ['Rose', '#fb7185'], ['Flame', '#f97316']];
-const ACT_NAMES = { toggle: 'Play / pause', next: 'Next', prev: 'Previous', fwd: 'Forward 10 s', back: 'Back 10 s', volUp: 'Volume up', volDown: 'Volume down', mute: 'Mute', like: 'Like current', search: 'Search', lyrics: 'Lyrics / Now Playing', mini: 'Mini player', settings: 'Settings' };
+const ACT_NAMES = { toggle: 'Play / pause', next: 'Next', prev: 'Previous', fwd: 'Forward 10 s', back: 'Back 10 s', volUp: 'Volume up', volDown: 'Volume down', mute: 'Mute', like: 'Like current', search: 'Search', lyrics: 'Lyrics', queue: 'Up next', mini: 'Mini player', settings: 'Settings' };
 const keyLabel = k => k.replace('Arrow', '').replace('Space', 'Space').split('+').map(x => x.length === 1 ? x.toUpperCase() : x).map(x => `<kbd>${esc(x === 'Up' ? '↑' : x === 'Down' ? '↓' : x === 'Left' ? '←' : x === 'Right' ? '→' : x)}</kbd>`).join('');
 
 /* everything that changes the page: applied at start and after each change */
 function applySys() {
   const y = Y(), b = document.body.classList;
-  b.toggle('sleeves', y.cards === 'sleeve'); P.U().square = y.cards === 'square'; P.applyUi();
+  b.toggle('sleeves', y.cards === 'sleeve'); P.U().square = y.cards === 'square'; P.applyUi(); if (!applySys.lim) { applySys.lim = 1; if (y.songGb !== 3) invoke('store_limit', { mb: Math.round(y.songGb * 1024) }).catch(() => {}); }
   document.documentElement.style.setProperty('--lyrk', y.lyrSize); b.toggle('lyrc', y.lyrAlign === 'center'); window.DESKX?.applyDesk();
 }
 const _init = window.RI.init; window.RI.init = function () { applySys(); return _init.apply(this, arguments); };
@@ -24,7 +24,7 @@ const body = $('#setBody');
 
 const SEC = [
   ['appearance', 'Appearance', '<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/>'],
-  ['playback', 'Playback', '<polygon points="6 3 20 12 6 21 6 3"/>'],
+  ['playback', 'Playback & DJ', '<polygon points="6 3 20 12 6 21 6 3"/>'],
   ['audio', 'Audio & equalizer', '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'],
   ['lyrics', 'Lyrics & Now Playing', '<path d="M22 17a2 2 0 0 1-2 2H6.8a2 2 0 0 0-1.4.6l-2.2 2.2A.7.7 0 0 1 2 21.3V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M7 9h10M7 13h6"/>'],
   ['mods', 'Mods', '<path d="M12 2 2 7l10 5 10-5z"/><path d="M12 22V12M2 7v10l10 5 10-5V7"/>'],
@@ -48,6 +48,7 @@ const R = {
   btn: (l, d, text, fn) => ({ html: row(l, d, `<button class="sbtn">${text}</button>`), bind: el => el.querySelector('.sbtn').onclick = () => fn(el) }),
   html: (html, bind) => ({ html, bind }),
 };
+const SITE = 'https://ri-music.github.io/Ri-Music/', copy = (t, said) => navigator.clipboard.writeText(t).then(() => toast(said), () => toast('Could not copy it'));
 const done = () => { save(); applySys(); render(); };
 
 function sections(id) {
@@ -55,6 +56,7 @@ function sections(id) {
   if (id === 'appearance') return [
     R.seg('Light or dark', 'Auto follows your system', [['Dark', 'dark'], ['Auto', 'auto'], ['Light', 'light']], () => y.theme, v => y.theme = v),
     R.h('Theme'),
+    R.html('<div class="note" style="margin:12px 0 0">Obsidian and Midnight take their colour from the cover that is playing. Midnight and Apple have no glass, so they are the lightest.</div>'),
     R.html(`<div class="themes big">${Object.keys(P.THEMES).map(k => { const t = P.THEMES[k] || ['#fa2d55', '#6a4cff', '#12b5ff']; return `<button class="theme ${u.theme === k ? 'sel' : ''}" data-t="${k}" style="--a:${t[0]};--b:${t[1]};--c:${t[2]}"><i></i><span>${P.THEME_NAMES[k]}</span></button>`; }).join('')}</div>`,
       el => el.querySelectorAll('.theme').forEach(b => b.onclick = () => { u.theme = b.dataset.t; done(); })),
     R.html(row('Accent colour', 'Buttons, switches and highlights', `<div class="accs"><button class="acc auto ${u.accent ? '' : 'on'}" data-c="" title="Follow theme"></button>${ACCENTS.map(([nm, c]) => `<button class="acc ${u.accent === c ? 'on' : ''}" data-c="${c}" style="--c:${c}" title="${nm}"></button>`).join('')}<input type="color" value="${u.accent || '#fa2d55'}" title="Custom"></div>`),
@@ -79,18 +81,28 @@ function sections(id) {
     }),
   ];
   if (id === 'playback') return [
-    R.toggle('Gapless playback', 'The next song starts right as this one ends, with no silence in between (off while crossfade is on)', () => S.fx.gapless !== false, v => S.fx.gapless = v),
-    R.seg('Crossfade', 'Blend the end of a song into the next', [['Off', 0], ['3 s', 3], ['6 s', 6], ['10 s', 10]], () => S.fx.cross, v => S.fx.cross = v),
+    R.h('Between two songs'),
+    R.html(`<div class="mixopts">${[['off', 'Off', 'One song ends, the next begins', '<path d="M2 24V10h44v14M54 24V10h44v14"/>'], ['cross', 'Crossfade', 'The end fades into the next song', '<path d="M2 24V10h38l24 14M36 24l24-14h38v14"/>'], ['dj', 'DJ Ri', 'Mixed on the beat, like a DJ', '<path d="M2 24V10h54M44 24V10h54v14"/><path d="M12 15v5M22 15v5M32 15v5M44 13v9M50 13v9M56 13v9M68 15v5M78 15v5M88 15v5" stroke-width="2.6"/>']].map(([k, nm, d, p]) => `<button class="mixopt ${window.DJ.mode() === k ? 'on' : ''}" data-m="${k}"><svg viewBox="0 0 100 34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" preserveAspectRatio="none">${p}</svg><b>${nm}</b><small>${d}</small></button>`).join('')}</div>`,
+      el => el.querySelectorAll('.mixopt').forEach(b => b.onclick = () => { window.DJ.set(b.dataset.m); done(); })),
+    ...(DJ.mode() === 'cross' ? [R.seg('Crossfade length', '', [['3 s', 3], ['6 s', 6], ['10 s', 10], ['14 s', 14]], () => S.fx.cross, v => S.fx.cross = v)] : []),
+    ...(DJ.mode() === 'dj' ? [R.toggle('Best order for AutoPlay', 'Of the next three songs AutoPlay picked, the one that fits best in tempo and key plays first. Songs you queued keep their place', () => S.fx.djSort !== false, v => S.fx.djSort = v),
+      R.html(`<div class="note">DJ Ri listens to each song once (about half a second of work) and remembers its beat: ${Object.keys(DJ.known()).length} songs so far. It blends when the tempos are close, rides a filter when they are not, and waits for the last sung line.</div>`)] : []),
+    ...(DJ.mode() === 'off' ? [R.toggle('Gapless playback', 'The next song starts right as this one ends, with no silence in between', () => S.fx.gapless !== false, v => S.fx.gapless = v)] : []),
+    R.h('Playing'),
     R.seg('Speed', '', [['0.75×', .75], ['1×', 1], ['1.25×', 1.25], ['1.5×', 1.5]], () => S.fx.speed, v => { S.fx.speed = v; players.forEach(q => q.playbackRate = v); }),
     R.toggle('Skip non-music parts', 'SponsorBlock: intros, outros and talking in music videos', () => S.fx.sb, v => { S.fx.sb = v; if (!v) segs = []; else if (cur) loadSegments(cur); }),
+    R.h('AutoPlay'),
     R.toggle('AutoPlay', 'Keep playing similar music when the queue runs out', () => n.auto, v => { n.auto = v; NP.applySkin(); }),
     R.seg('AutoPlay picks', '', [['For you', 'taste'], ['Familiar', 'familiar'], ['Discovery', 'discovery']], () => n.mode, v => { n.mode = v; NP.applySkin(); }),
+    R.h('More'),
     R.seg('Sleep timer', sleepT ? `Stops in about ${sleepT.m} min` : 'Fade out and stop', [['Off', 0], ['15 min', 15], ['30 min', 30], ['60 min', 60]], () => sleepT ? sleepT.m : 0, v => { clearTimeout(sleepT?.id); sleepT = v ? { m: v, id: setTimeout(fadeOutStop, v * 60000) } : null; }),
+    R.toggle('Search suggestions', 'What you type is sent to YouTube to suggest searches. Off: only your own library and recent searches', () => y.suggest !== false, v => y.suggest = v),
     R.toggle('Skip songs I disliked', 'Songs marked “Don\'t play this again” are skipped when they come up by themselves', () => y.skipDis !== false, v => y.skipDis = v),
     R.toggle('Song notifications', 'A desktop notification when the song changes and RI Music is in the background', () => !!S.fx.notify, v => S.fx.notify = v),
     R.seg('Video quality', 'Video mode', [['480p', 480], ['720p', 720], ['1080p', 1080]], () => S.fx.vh || 720, v => P.setVq(v)),
   ];
   if (id === 'audio') return [
+    R.h('Output'),
     R.html(row('Output device', 'Where RI Music plays: speakers, headphones, Bluetooth, HDMI…', `<select class="ssel" id="outSel"><option>Looking…</option></select><button class="sbtn" id="outRe" title="Look again">↻</button>`), el => {
       const fillOut = async () => {
         const sel = el.querySelector('#outSel');
@@ -114,6 +126,7 @@ function sections(id) {
     R.seg('Visualizer', 'Shows on the Now Playing screen (costs some CPU)', [['Ring', 'ring'], ['Bars', 'bars'], ['Wave', 'wave'], ['Off', 'off']], () => u.viz, v => P.setViz(v)),
   ];
   if (id === 'lyrics') return [
+    R.h('Lyrics'),
     R.seg('Lyrics size', '', [['S', .8], ['M', 1], ['L', 1.2], ['XL', 1.45]], () => y.lyrSize, v => y.lyrSize = v),
     R.seg('Lyrics alignment', '', [['Left', 'left'], ['Centre', 'center']], () => y.lyrAlign, v => y.lyrAlign = v),
     R.toggle('Show timestamps', 'The time of each line, in front of it (synced lyrics)', () => !!y.lyrTime, v => y.lyrTime = v),
@@ -154,25 +167,41 @@ function sections(id) {
     ];
   }
   if (id === 'system') return [
+    R.h('Storage'),
+    R.html('<div class="stor" style="padding:14px 0"><b id="stT">…</b><small id="stS"></small><div class="sbar" id="stB"></div><div class="sleg" id="stL"></div></div>', async el => {
+      const [a, c] = await Promise.all([invoke('store_info').catch(() => ({ bytes: 0, songs: 0 })), invoke('cache_info').catch(() => ({ bytes: 0 }))]), dl = DLX.items.filter(d => d.state === 'done').reduce((n, d) => n + (d.size || 0), 0);
+      const mb = b => b > 1e9 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB', P3 = [['Saved songs', a?.bytes || 0, '#8b7bff'], ['Downloads', dl, '#34c98a'], ['Pictures and web data', c?.bytes || 0, '#ffb04a']], sum = P3.reduce((n, x) => n + x[1], 0) || 1; if (!el.isConnected) return;
+      el.querySelector('#stT').textContent = mb(sum); el.querySelector('#stS').textContent = `${a?.songs || 0} songs start at once from this computer`; el.querySelector('#stB').innerHTML = P3.filter(x => x[1]).map(x => `<i style="width:${x[1] / sum * 100}%;background:${x[2]}"></i>`).join(''); el.querySelector('#stL').innerHTML = P3.map(x => `<span><i style="background:${x[2]}"></i>${x[0]} ${mb(x[1])}</span>`).join('');
+    }),
+    R.seg('Space for saved songs', 'The ones not played for longest go first', [['500 MB', .5], ['1 GB', 1], ['3 GB', 3], ['10 GB', 10]], () => y.songGb, v => { y.songGb = v; invoke('store_limit', { mb: Math.round(v * 1024) }).then(() => render()).catch(() => {}); }),
+    R.html(row('Cache', '<span id="cacheTxt">Measuring…</span>', `<button class="sbtn" id="cacheGo">Clear</button>`), async el => {
+      const paint = async () => { const c = await invoke('cache_info').catch(() => ({ bytes: 0 })); $('#cacheTxt').textContent = c.pending ? 'Clears the next time RI Music starts' : `Pictures and web data: ${(c.bytes / 1048576).toFixed(c.bytes > 1e8 ? 0 : 1)} MB`; $('#cacheGo').disabled = !!c.pending; };
+      $('#cacheGo').onclick = async () => { await invoke('cache_clear').catch(e => toast(String(e))); paint(); }; paint();
+    }),
+    R.seg('Cache limit', 'Pictures and web data are cleared at start when they grow past this (downloads are never touched)', [['No limit', 0], ['200 MB', 200], ['500 MB', 500], ['1 GB', 1024]], () => y.cacheMb || 0, v => y.cacheMb = v),
+    R.h('Window'),
     R.seg('Close button', 'Keep playing in the background: open RI Music again to bring the window back', [['Quit', 'quit'], ['Keep playing', 'hide']], () => y.close, v => y.close = v),
     R.html(row('Start at login', 'Open RI Music when you sign in', `<i class="sw" id="autoSw"></i>`), async el => {
       const sw = el.querySelector('.sw'); sw.classList.toggle('on', await invoke('autostart_get').catch(() => false));
       sw.onclick = async () => { const on = !sw.classList.contains('on'); try { await invoke('autostart_set', { on }); sw.classList.toggle('on', on); toast(on ? 'RI Music will open when you sign in' : 'Start at login is off'); } catch (e) { toast('Could not change it: ' + e, 5000); } };
     }),
-    R.html(row('Cache', '<span id="cacheTxt">Measuring…</span>', `<button class="sbtn" id="cacheGo">Clear</button>`), async el => {
-      const paint = async () => { const c = await invoke('cache_info').catch(() => ({ bytes: 0 })); $('#cacheTxt').textContent = c.pending ? 'Clears the next time RI Music starts' : `Images and web data: ${(c.bytes / 1048576).toFixed(c.bytes > 1e8 ? 0 : 1)} MB`; $('#cacheGo').disabled = !!c.pending; };
-      $('#cacheGo').onclick = async () => { await invoke('cache_clear').catch(e => toast(String(e))); paint(); }; paint();
-    }),
+    R.h('Mini player'),
     R.seg('Mini player look', 'Ctrl+M shrinks RI Music to a small player', [['Solid', 'solid'], ['Glass', 'glass'], ['Ghost', 'ghost']], () => y.mini || 'solid', v => y.mini = v),
     R.html(`<div class="note">Ghost is see-through and fades while you are not pointing at it. Media keys, the tray menu and the KDE media widget control RI Music too.</div>`),
-    R.seg('Cache limit', 'Images and web data are cleared at start when they grow past this (downloads are never touched)', [['No limit', 0], ['200 MB', 200], ['500 MB', 500], ['1 GB', 1024]], () => y.cacheMb || 0, v => y.cacheMb = v),
+    R.h('Reset'),
     R.btn('Reset look', 'Theme, accent, covers and lyrics options back to default', 'Reset', () => { delete S.ui; delete S.sys; P.U(); window.MODS?.reset(); done(); toast('Look reset'); }),
   ];
   if (id === 'mods') return window.MODS ? window.MODS.rows(R, row, done) : [];
   if (id === 'about') return [
-    R.html(`<div class="about"><img src="ri.png" alt=""><div><b>RI Music</b><span id="aboutV">version …</span><p>Ad-free music, videos and live radio in one glass screen.</p></div></div>
-      <div class="note">Built with ideas from YesPlayMusic, Pear Desktop, OpenRadio, ytm-rs, Sonora, ReChord and Spotifast. Lyrics: LRCLIB and YouTube Music. Radio: Radio Browser. Skips: SponsorBlock.</div>`,
+    R.h('RI Music'),
+    R.html(`<div class="about"><img src="ri.png" alt=""><div><b>RI Music</b><span id="aboutV">version …</span><p>Ad-free music, videos and live radio. Free and open source.</p></div></div>`,
       async () => { try { $('#aboutV').textContent = 'version ' + await T.app.getVersion(); } catch { $('#aboutV').textContent = ''; } }),
+    R.h('Tell a friend'),
+    R.btn('Share RI Music', 'Copies a short text with the download link', 'Copy', () => copy(`I listen with RI Music: no ads, a real turntable and a DJ that mixes on the beat. Free for Linux and Windows. ${SITE}\n#RIMusic #opensource #linux #musicplayer`, 'Copied. Paste it anywhere')),
+    R.btn('Website', 'Downloads and pictures', 'Open', () => invoke('open_url', { url: SITE }).catch(e => toast(String(e)))),
+    R.btn('Source code', 'Stars help other people find it', 'Open', () => invoke('open_url', { url: 'https://github.com/RI-Music/Ri-Music' }).catch(e => toast(String(e)))),
+    R.h('Thanks to'),
+    R.html(`<div class="note" style="margin:14px 0">Ideas from YesPlayMusic, Appy Music, AutoMix Engine, ReChord, Pear Desktop, OpenRadio, ytm-rs, Sonora, Rustle and Spotifast. Lyrics: LRCLIB and YouTube Music. Radio: Radio Browser. Skips: SponsorBlock. Font: Archivo.</div>`),
   ];
   return [];
 }
@@ -180,7 +209,9 @@ function sections(id) {
 function render() {
   if (sheet.classList.contains('hidden')) return;
   const y0 = body.scrollTop, rows = sections(curSec), name = SEC.find(s => s[0] === curSec)[1];
-  body.innerHTML = `<h2 class="st">${name}</h2>` + rows.map((r, i) => `<div class="sr" data-r="${i}">${r.html}</div>`).join('');
+  let html = '', openC = false;                          // every heading starts a new card
+  rows.forEach((r, i) => { const h = /^<h3 class="sh">(.*)<\/h3>$/.exec(r.html); if (h || !openC) { html += (openC ? '</div></section>' : '') + `<section class="scol">${h ? `<h3>${h[1]}</h3>` : i ? '' : `<h3>${name}</h3>`}<div class="scard">`; openC = true; } if (!h) html += `<div class="sr" data-r="${i}">${r.html}</div>`; });
+  body.innerHTML = `<div id="setCards" class="${rows.length < 6 || ['mods', 'shortcuts', 'sources', 'downloads'].includes(curSec) ? 'wide' : ''}">${html}${openC ? '</div></section>' : ''}</div>`;
   rows.forEach((r, i) => r.bind && r.bind(body.querySelector(`[data-r="${i}"]`)));
   $('#setNav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === curSec));
   body.scrollTop = y0;

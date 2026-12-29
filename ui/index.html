@@ -5,6 +5,7 @@
 <title>RI Music</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fresh.css">
 </head>
 <body>
 <div id="app">
@@ -14,14 +15,14 @@
 
   <nav id="rail" class="glass">
     <button class="rl" id="railLogo" title="RI Music"><img src="ri.png" alt=""></button>
-    <button class="rb" data-nav="home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
-    <button class="rb" data-nav="library" title="Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 6l4.5 13.5M4 20h10"/><path d="M14 6l3-1 4 12"/></svg></button>
-    <button class="rb" data-nav="radio" title="Radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button>
-    <button class="rb" data-nav="video" title="Video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg></button>
-    <button class="rb" data-nav="search" title="Search ( / )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="rb" data-nav="home" data-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <button class="rb" data-nav="library" data-label="Library" title="Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 6l4.5 13.5M4 20h10"/><path d="M14 6l3-1 4 12"/></svg></button>
+    <button class="rb" data-nav="radio" data-label="Radio" title="Radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button>
+    <button class="rb" data-nav="video" data-label="Video" title="Video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg></button>
+    <button class="rb" data-nav="search" data-label="Search" title="Search ( / )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <div class="rail-gap"></div>
-    <button class="rb" id="spBtn" data-pop title="Sources &amp; accounts"><span class="sdot"></span><svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 3l9 5-9 5-9-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".7" transform="translate(0 -2)"/></svg></button>
-    <button class="rb" id="setBtn" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="rb" id="spBtn" data-label="Accounts" data-pop title="Sources &amp; accounts"><span class="sdot"></span><svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 3l9 5-9 5-9-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".7" transform="translate(0 -2)"/></svg></button>
+    <button class="rb" id="setBtn" data-label="Settings" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </nav>
 
   <header id="top" data-tauri-drag-region>
@@ -51,15 +52,37 @@
     <div id="vbar"><button class="vb" id="vPlay" data-ic="play" title="Play / pause"></button><span id="vCur">0:00</span><input type="range" id="vSeek" min="0" max="1000" value="0"><span id="vDur">0:00</span><button class="vb" id="vFs" data-ic="expand" title="Fullscreen (F)"></button></div>
     <button id="theaterClose" title="Close video (Esc)" data-ic="close"></button></section>
 
-  <section id="stage" class="hidden" data-skin="vinyl">
+  <section id="stage" class="hidden" data-skin="vinyl" data-tab="lyrics">
     <div class="np-bg"></div>
+    <div class="np-tabs" id="npTabs"><button data-t="lyrics">Lyrics</button><button data-t="queue">Up next<sup id="npQn"></sup></button><button data-t="similar">Similar</button></div>
+    <div class="np-info">
+      <div class="np-titles"><small id="stFrom"></small><h2 id="stTitle"></h2><p id="stArtist"></p><span id="djBadge" class="hidden"></span></div>
+      <div class="np-mid">
+        <button class="np-line" id="npLine" title="Show all lyrics"></button>
+        <div class="np-up" id="npUp"><div class="np-up-h" id="npUpH">Up next</div><div id="npUpList"></div></div>
+        <div class="np-lyr"><div id="lyricsBody"></div><div id="lyricsHead"><span id="lyricsSrc"></span></div></div>
+        <aside id="queue">
+          <div class="q-head"><div class="q-auto" id="qAuto"><i data-ic="infinity"></i><div><b>AutoPlay</b><span id="qAutoSub">Similar music, selected to play next</span></div><span class="sw" id="qAutoSw"></span></div><div class="q-seg"><button data-m="taste">For you</button><button data-m="familiar">Familiar</button><button data-m="discovery">Discovery</button></div><button class="q-x" id="qClear" title="Empty the queue">Clear</button></div>
+          <div class="q-list" id="queueList"></div>
+        </aside>
+        <div class="np-sim" id="npSim"></div>
+      </div>
+    </div>
     <div class="np-visual" id="npVisual">
       <div id="seekBubble"></div>
       <div class="v-default"><img id="npArt" alt="" src="ri.png"></div>
       <div class="v-vinyl" id="bigdisc">
         <div class="platter"></div>
         <div class="record" id="record" data-fin="marbled"><div class="label"><img id="bigart" alt="" src="ri.png"></div><i class="hole"></i></div>
-        <svg class="tonearm" viewBox="0 0 170 470"><g id="armG"><circle cx="128" cy="44" r="30" fill="#17181b" stroke="#34363b" stroke-width="2"/><circle cx="128" cy="44" r="12" fill="#2a2c31"/><path d="M128 44 L66 340" stroke="url(#armGrad)" stroke-width="9" stroke-linecap="round"/><path d="M66 340 L58 372" stroke="#c9ccd2" stroke-width="9" stroke-linecap="round"/><rect x="40" y="364" width="34" height="48" rx="7" transform="rotate(12 57 388)" fill="#15161a" stroke="#3a3d43" stroke-width="2"/><rect x="48" y="404" width="12" height="14" rx="2" transform="rotate(12 54 410)" fill="#ddd"/><path d="M128 44 L142 -6" stroke="#2a2c31" stroke-width="10" stroke-linecap="round"/></g><defs><linearGradient id="armGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eceff4"/><stop offset="1" stop-color="#8f949c"/></linearGradient></defs></svg>
+        <div class="deck"><svg class="tonearm" viewBox="0 0 1000 1000" aria-label="Tonearm">
+          <defs><radialGradient id="armCap" cx=".38" cy=".32"><stop offset="0" stop-color="#5a5e66"/><stop offset=".6" stop-color="#26282d"/><stop offset="1" stop-color="#141518"/></radialGradient></defs>
+          <g class="arm-rest"><rect x="968" y="420" width="44" height="12" rx="6" fill="#2b2d33"/><path d="M1000 414v-16M1012 414v-16" stroke="#4a4d55" stroke-width="7" stroke-linecap="round"/></g>
+          <circle cx="930" cy="90" r="66" fill="#0d0e11" stroke="#34363c" stroke-width="3"/><circle cx="930" cy="90" r="50" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="2" stroke-dasharray="3 9"/>
+          <g id="armG"><path class="arm-hit" d="M930 40V665" stroke="transparent" stroke-width="86" stroke-linecap="round"/>
+            <rect x="909" y="-28" width="42" height="58" rx="11" fill="#1c1e22" stroke="#3d4047" stroke-width="2.5"/><path d="M930 28V560" stroke="#aeb3bc" stroke-width="15" stroke-linecap="round"/><path d="M925.5 60V556" stroke="rgba(255,255,255,.75)" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="930" cy="90" r="29" fill="url(#armCap)" stroke="#4a4d54" stroke-width="2"/><circle cx="930" cy="90" r="8" fill="#c9cdd5"/>
+            <g transform="rotate(14 930 560)"><rect x="905" y="548" width="50" height="104" rx="12" fill="#17181c" stroke="#42454d" stroke-width="2.5"/><rect x="917" y="562" width="26" height="6" rx="3" fill="var(--c1)"/><path d="M955 588h26" stroke="#9aa0aa" stroke-width="6" stroke-linecap="round"/><path d="M930 652v9" stroke="#e9ecf2" stroke-width="6" stroke-linecap="round"/></g></g>
+        </svg></div>
       </div>
       <div class="v-poster">
         <img id="posterArt" alt="" src="ri.png">
@@ -67,36 +90,16 @@
         <span class="arc-t top" id="arcDur">0:00</span><span class="arc-t bot" id="arcCur">0:00</span>
       </div>
     </div>
-    <div class="np-info">
-      <button class="np-close" id="npClose" data-ic="close" title="Close (Esc)"></button>
-      <div class="np-titles"><h2 id="stTitle"></h2><p id="stArtist"></p><small id="stFrom"></small></div>
-      <div class="np-mid">
-        <button class="np-line" id="npLine" title="Show all lyrics"></button>
-        <div class="np-up" id="npUp"><div class="np-up-h" id="npUpH">Up next</div><div id="npUpList"></div></div>
-        <div class="np-lyr"><div id="lyricsHead"><span id="lyricsSrc"></span></div><div id="lyricsBody"></div></div>
-      </div>
-      <div class="np-ctl">
-        <button class="npc" id="npShuffle" data-ic="shuffle" title="Shuffle"></button>
-        <button class="npc" id="npPrev" data-ic="prev" title="Previous"></button>
-        <button class="npc play" id="npPlay" title="Play / pause"></button>
-        <button class="npc" id="npNext" data-ic="next" title="Next"></button>
-        <button class="npc" id="npRepeat" data-ic="repeat" title="Repeat"></button>
-      </div>
-      <div class="np-seek"><span id="npCur">0:00</span><input type="range" id="npSeek" min="0" max="1000" value="0"><span id="npDur">0:00</span></div>
-      <div class="np-vol"><i data-ic="volLow"></i><input type="range" id="npVol" min="0" max="100" value="80"><i data-ic="volHigh"></i></div>
-      <div class="np-bottom">
-        <button class="npi" id="npHeart" title="Like"></button>
-        <button class="npi" id="npLyrBtn" data-ic="lyrics" title="Lyrics (L)"></button>
-        <button class="npi" id="npAuto" data-ic="infinity" title="Autoplay"></button>
-        <button class="npi" id="npQueue" data-ic="queue" title="Queue"></button>
-        <button class="npi" id="npMore" data-ic="more" title="Skin &amp; record"></button>
-      </div>
+    <div class="np-bar">
+      <button class="nb sq" id="npClose" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="nb np-seek"><i class="nb-fill" id="npFill"></i><b class="mixmark"></b><span id="npCur">0:00</span><input type="range" id="npSeek" min="0" max="1000" value="0" aria-label="Position in the song"><span id="npDur">0:00</span></div>
+      <button class="nb sq npc" id="npShuffle" data-ic="shuffle" title="Shuffle"></button>
+      <div class="nb np-ctl"><button id="npPrev" data-ic="prev" title="Previous"></button><button id="npPlay" title="Play / pause"></button><button id="npNext" data-ic="next" title="Next"></button></div>
+      <button class="nb sq npc" id="npRepeat" data-ic="repeat" title="Repeat"></button>
+      <button class="nb sq" id="npHeart" title="Like"></button>
+      <div class="nb np-vol"><i data-ic="volHigh"></i><input type="range" id="npVol" min="0" max="100" value="80" aria-label="Volume"></div>
+      <div class="nb np-bottom"><button class="npi" id="npLyrBtn" data-ic="lyrics" title="Lyrics (L)"></button><button class="npi" id="npAuto" data-ic="infinity" title="Autoplay"></button><button class="npi" id="npQueue" data-ic="queue" title="Queue"></button><button class="npi" id="npMore" data-ic="more" title="Skin &amp; record"></button></div>
     </div>
-    <aside id="queue">
-      <div class="q-head"><h3>Queue</h3><div class="q-seg"><button data-m="taste">For you</button><button data-m="familiar">Familiar</button><button data-m="discovery">Discovery</button></div><button class="q-x" id="qClose" title="Close">✕</button></div>
-      <div class="q-auto" id="qAuto"><i data-ic="infinity"></i><div><b>AutoPlay</b><span id="qAutoSub">Similar music, selected to play next</span></div><span class="sw" id="qAutoSw"></span></div>
-      <div class="q-list" id="queueList"></div>
-    </aside>
   </section>
 
   <footer id="island">
@@ -106,7 +109,7 @@
         <div class="meta"><div id="title" class="t">RI Music</div><div id="artist" class="a">Search something to start</div></div>
         <button class="icon" id="likeBtn" title="Like"></button>
       </div>
-      <div class="ipill glass seekp"><div id="prog"><i></i></div><div class="time"><span id="cur">0:00</span><span class="sl">/</span><span id="dur">0:00</span></div><input type="range" id="seek" min="0" max="1000" value="0"></div>
+      <div class="ipill glass seekp"><div id="prog"><i></i><b class="mixmark"></b></div><div class="time"><span id="cur">0:00</span><span class="sl">/</span><span id="dur">0:00</span></div><input type="range" id="seek" min="0" max="1000" value="0"></div>
       <button class="ipill glass sqb icon" id="shuffleBtn" data-ic="shuffle" title="Shuffle"></button>
       <div class="ipill glass ctl">
         <button class="icon" id="prevBtn" data-ic="prev" title="Previous"></button>
@@ -116,6 +119,7 @@
       <button class="ipill glass sqb icon" id="repeatBtn" data-ic="repeat" title="Repeat"></button>
       <div class="ipill glass volp"><i data-ic="volLow"></i><input type="range" id="vol" min="0" max="100" value="80" title="Volume"></div>
       <div class="ipill glass right">
+        <button class="icon" id="queueBtn" data-ic="queue" title="Up next (Q)"></button>
         <button class="icon" id="miniBtn" data-ic="mini" title="Mini player (Ctrl+M)"></button>
         <button class="icon" id="vidBtn" data-ic="video" title="Watch video"></button>
         <button class="icon" id="lyricsBtn" data-ic="lyrics" title="Lyrics / Now Playing (L)"></button>
@@ -128,12 +132,14 @@
 </div>
 <script src="app.js"></script>
 <script src="plugins.js"></script>
+<script src="dj.js"></script>
 <script src="taste.js"></script>
 <script src="discover.js"></script>
 <script src="nowplaying.js"></script>
 <script src="radio.js"></script>
 <script src="shell.js"></script>
 <script src="library.js"></script>
+<script src="search.js"></script>
 <script src="desk.js"></script>
 <script src="settings.js"></script>
 <script src="mods.js"></script>

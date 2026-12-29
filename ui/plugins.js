@@ -17,7 +17,7 @@ const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 const popIn = (html, x, y, root) => root ? (root.innerHTML = html, root) : pop(html, x, y);
 
 /* ---------- Web Audio graph: EQ -> normalizer -> analyser ---------- */
-let actx = null, pre, bands = [], comp, pan, analyser, fdata, tdata;
+let actx = null, decks = [], pre, bands = [], comp, pan, analyser, fdata, tdata;
 const FREQ = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 players.forEach(p => { p.crossOrigin = 'anonymous'; });
 function graph() {
@@ -28,15 +28,16 @@ function graph() {
     bands = FREQ.map((f, i) => { const b = actx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === 9 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1.1; return b; });
     comp = actx.createDynamicsCompressor(); analyser = actx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .8;
     fdata = new Uint8Array(analyser.frequencyBinCount); tdata = new Uint8Array(analyser.fftSize);
-    let n = pre; bands.forEach(b => { n.connect(b); n = b; }); n.connect(comp); pan = actx.createStereoPanner(); comp.connect(pan); analyser.connect(actx.destination); fxChain();
-    players.forEach(p => actx.createMediaElementSource(p).connect(pre));
+    { let n = null; bands.forEach(b => { n?.connect(b); n = b; }); } pan = actx.createStereoPanner(); comp.connect(pan); analyser.connect(actx.destination); fxChain();
+    // each player has its own fader, bass cut and filter (open and doing nothing, except while DJ Ri mixes)
+    decks = players.map(p => { const s = actx.createMediaElementSource(p), shelf = actx.createBiquadFilter(), low = actx.createBiquadFilter(), gain = actx.createGain(), tap = actx.createAnalyser(); shelf.type = 'lowshelf'; shelf.frequency.value = 190; low.type = 'lowpass'; low.frequency.value = 22000; low.Q.value = .4; tap.fftSize = 32768; s.connect(shelf); shelf.connect(low); low.connect(gain); gain.connect(pre); s.connect(tap); return { shelf, low, gain, tap }; });
     applyEq(); applyNorm(); applyChan(); if (actx.state === 'suspended') actx.resume();
   } catch (e) { log('graph failed: ' + e); actx = null; }
 }
 // sound mods (mods.js) sit between the balance and the visualizer: fxMake(ctx, input, output) wires them and returns how to undo it
 let fxMake = null, fxUndo = null;
 function fxChain() { if (!pan) return; try { fxUndo?.(); } catch {} fxUndo = null; pan.disconnect(); if (fxMake) { try { fxUndo = fxMake(actx, pan, analyser) || null; return; } catch (e) { log('sound mod: ' + e); fxMake = null; pan.disconnect(); } } pan.connect(analyser); }
-const flatEq = () => EQ().every(g => g === 0), needGraph = () => !flatEq() || U().norm || U().skipSil || U().mono || !!U().bal || !!fxMake;
+const flatEq = () => EQ().every(g => g === 0), needGraph = () => !flatEq() || U().norm || U().skipSil || U().mono || !!U().bal || !!fxMake || !!S.fx.dj;
 // mono: mix both channels into one (one earbud, odd recordings); balance: lean left or right
 function applyChan() { if (!pre) return; pre.channelCountMode = U().mono ? 'explicit' : 'max'; pre.channelCount = U().mono ? 1 : 2; pan.pan.value = (U().bal || 0) / 100; }
 
@@ -58,9 +59,12 @@ let routeT = 0;
 const route = () => { clearTimeout(routeT); if (!S.fx.out) return; routeT = setTimeout(() => invoke('audio_route', { sink: S.fx.out }).catch(e => log('route: ' + e)), 700); };
 hooks.onBegin.push(route); players.forEach(p => p.addEventListener('playing', route));
 hooks.beforePlay.push(() => { if (needGraph()) graph(); else if (actx && actx.state === 'suspended') actx.resume(); });
-const applyEq = () => bands.forEach((b, i) => b.gain.value = EQ()[i]);
+// only the parts that are switched on are wired in: a flat equalizer and a resting normalizer cost nothing
+let wired = '';
+function wire() { if (!pan) return; const eq = !flatEq(), nm = !!U().norm, k = eq + '|' + nm; if (k === wired) return; wired = k; pre.disconnect(); bands[9].disconnect(); const out = nm ? comp : pan; if (eq) { pre.connect(bands[0]); bands[9].connect(out); } else pre.connect(out); }
+const applyEq = () => { bands.forEach((b, i) => b.gain.value = EQ()[i]); wire(); };
 function applyNorm() {
-  if (!comp) return; const on = U().norm;
+  if (!comp) return; const on = U().norm; wire();
   comp.threshold.value = on ? -26 : 0; comp.ratio.value = on ? 5 : 1; comp.knee.value = on ? 24 : 0; comp.attack.value = .004; comp.release.value = .25; pre.gain.value = on ? 1.35 : 1;
 }
 const PRESETS = { Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'Bass boost': [6, 5, 4, 2, 0, 0, 0, 0, 0, 0], Treble: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6], Vocal: [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1], Rock: [5, 4, 2, -1, -2, -1, 2, 3, 4, 5], Electronic: [5, 4, 1, 0, -2, 2, 1, 2, 4, 5], Lounge: [-3, -2, 0, 2, 3, 2, 0, -1, -2, -3], Acoustic: [4, 4, 3, 1, 1, 1, 3, 3, 3, 2] };
@@ -127,11 +131,11 @@ hooks.onState.push(vizCheck);
 
 /* ---------- design: themes + toggles ---------- */
 const THEMES = {
-  obsidian: null,
+  obsidian: null, apple: null, midnight: null,
   neon: ['#ff2bd6', '#7a2bff', '#00e5ff'], sunset: ['#ff7a18', '#ff2d55', '#8e2de2'], ocean: ['#00c6ff', '#0072ff', '#00ffa3'],
-  matcha: ['#7bed9f', '#2ed573', '#1e90ff'], rose: ['#ff9a9e', '#fbc2eb', '#a18cd1'], ytm: ['#ff0033', '#ff4e45', '#7a0019'], mono: ['#ffffff', '#9aa0a6', '#5f6368'],
+  lavender: ['#c4b5fd', '#818cf8', '#f0abfc'], ember: ['#ffb067', '#d9480f', '#7c2d12'], matcha: ['#7bed9f', '#2ed573', '#1e90ff'], rose: ['#ff9a9e', '#fbc2eb', '#a18cd1'], ytm: ['#ff0033', '#ff4e45', '#7a0019'], mono: ['#ffffff', '#9aa0a6', '#5f6368'],
 };
-const THEME_NAMES = { obsidian: 'Obsidian (follows art)', neon: 'Neon', sunset: 'Sunset', ocean: 'Ocean', matcha: 'Matcha', rose: 'Rosé', ytm: 'Classic Red', mono: 'Mono' };
+const THEME_NAMES = { obsidian: 'Obsidian', apple: 'Apple', midnight: 'Midnight', lavender: 'Lavender', ember: 'Ember', neon: 'Neon', sunset: 'Sunset', ocean: 'Ocean', matcha: 'Matcha', rose: 'Rosé', ytm: 'Classic Red', mono: 'Mono' };
 // an old or small computer (4 processor threads or fewer, or a graphics chip that only pretends) gets Light mode by itself, once; the switch stays yours
 function weakMachine() {
   let gpu = ''; try { const g = document.createElement('canvas').getContext('webgl'), d = g.getExtension('WEBGL_debug_renderer_info'); gpu = String(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
@@ -143,7 +147,8 @@ function applyUi() {
   if (th) { r.setProperty('--c1', th[0]); r.setProperty('--c2', th[1]); r.setProperty('--c3', th[2]); }
   else if (window.__wasFixed) { ['--c1', '--c2', '--c3'].forEach(k => r.removeProperty(k)); if (cur) paletteFrom(cur.thumb, cur.title); }
   window.__wasFixed = !!th;
-  u.accent ? r.setProperty('--accent', u.accent) : r.removeProperty('--accent');
+  b.toggle('t-apple', u.theme === 'apple'); b.toggle('t-midnight', u.theme === 'midnight');
+  u.accent || u.theme === 'apple' ? r.setProperty('--accent', u.accent || '#fa2d48') : r.removeProperty('--accent');
   r.setProperty('--blur', u.blur + 'px');
   b.toggle('square', u.square); b.toggle('noaurora', !u.aurora); b.toggle('noanim', !u.anim); b.toggle('aurAnim', !!u.aurAnim); b.toggle('saver', !!u.saver);
   readCols(); applyNorm();
@@ -530,7 +535,7 @@ $('#island').addEventListener('wheel', e => { e.preventDefault(); const v = $('#
 
 /* ---------- menu glue + init ---------- */
 const VIZ = ['ring', 'bars', 'wave', 'off'];
-window.PLX = {
+window.PLX = { graph: () => graph(), ctx: () => actx, deck: p => decks[players.indexOf(p)],
   audio(k, v) { U()[k] = v; if (needGraph()) graph(); if (k === 'norm') applyNorm(); else applyChan(); },
   route: () => route(),
   setFx(make) { fxMake = make; if (make) graph(); fxChain(); }, level: () => { if (!analyser) return -1; analyser.getByteTimeDomainData(tdata); let m = 0; for (const x of tdata) m = Math.max(m, Math.abs(x - 128)); return m; },

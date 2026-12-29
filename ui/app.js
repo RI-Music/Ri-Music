@@ -18,6 +18,9 @@ const EXLABEL = { local: 'Local files', subsonic: 'Navidrome', jellyfin: 'Jellyf
 const MODE = () => S.mode || 'music';
 // slider 0-100 -> element volume; the natural curve gives finer steps when quiet, like ears hear it
 const VOL = (v = S.vol) => { const x = v / 100; return S.fx?.curve ? x * x : x; };
+// With the sound effects on, the web engine on Linux keeps about a second of sound in hand, so its clock runs that far ahead of what you hear
+const GTKW = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Edg/.test(navigator.userAgent);
+const LAG = (p = au()) => GTKW && window.PLX?.ctx?.() ? 1.045 * p.playbackRate : 0;
 const kindOf = t => t.source === 'radio' ? 'radio' : t.source === 'youtube' ? 'video' : 'music';
 const isLive = t => !!t && t.source === 'radio';
 const finiteDur = a => a.duration > 0 && isFinite(a.duration);
@@ -131,7 +134,7 @@ function trackRows(list, ctx) {
   return `<div class="tracks">${list.map((t, i) => `
     <div class="tr rise ${cur && cur.id === t.id ? 'on' : ''}" style="--i:${Math.min(i, 14)}" data-i="${i}" data-ctx="${ctx}">
       <div class="im"><img loading="lazy" src="${esc(t.thumb || 'ri.png')}" onerror="this.src='ri.png'">${eqBars}</div>
-      <div style="min-width:0"><div class="tt">${esc(t.title)}</div><div class="aa">${esc(t.artist)}<span class="src">${t.source}</span>${ctx === 'hist' && S.plays[t.id]?.last ? `<span class="ago">${ago(S.plays[t.id].last)}</span>` : ''}</div></div>
+      <div style="min-width:0"><div class="tt">${esc(t.title)}</div><div class="aa">${esc(t.artist)}${/^(ytmusic|spotify)$/.test(t.source) ? '' : `<span class="src">${t.source}</span>`}${ctx === 'hist' && S.plays[t.id]?.last ? `<span class="ago">${ago(S.plays[t.id].last)}</span>` : ''}</div></div>
       <div class="d">${t.duration ? fmt(t.duration) : ''}</div>
       <button class="more" title="More">⋯</button>
     </div>`).join('')}</div>`;
@@ -241,12 +244,24 @@ function openList(name, list, key, plIdx) {
   r.innerHTML = `<button class="back" id="back">‹ Home</button>
     <div class="hero rise"><div class="card pl" style="flex:none;cursor:default"><div class="cv">${thumbs(list)}</div></div>
     <div><h1>${esc(name)}</h1><div class="sub">${list.length} songs</div>
-    <button class="btn" id="playAll">▶ Play</button><button class="btn ghost" id="shufAll">⤮ Shuffle</button>${key === 'hist' ? '<button class="btn ghost" id="clrHist">Clear history</button>' : ''}${plIdx !== undefined ? '<button class="btn ghost" id="delPl">Delete</button>' : ''}</div></div>
+    <button class="btn" id="playAll">▶ Play</button><button class="btn ghost" id="shufAll">⤮ Shuffle</button>${MODE() === 'music' && list.length > 2 ? '<button class="btn ghost" id="djAll" title="Play it in an order that blends well, mixed by DJ Ri">◎ DJ mix</button><button class="btn ghost" id="djSave" title="Make a new playlist in an order that blends well">Save smooth order</button>' : ''}${key === 'hist' ? '<button class="btn ghost" id="clrHist">Clear history</button>' : ''}${plIdx !== undefined ? '<button class="btn ghost" id="delPl">Delete</button>' : ''}</div></div>
     ${list.length ? trackRows(list, key) : '<div class="empty">Empty. Use ⋯ on any song to add it here.</div>'}`;
   bindRows(r);
   $('#back').onclick = () => { r.classList.add('hidden'); renderHome(); };
   $('#playAll').onclick = () => list.length && playList(list, 0);
   $('#shufAll').onclick = () => { if (list.length) { shuffle = true; $('#shuffleBtn').classList.add('on'); playList(list, Math.random() * list.length | 0); } };
+  if ($('#djAll')) {
+    $('#djAll').onclick = () => { if (window.DJ.playSet(list)) toast('DJ Ri is mixing this list. It reorders what comes next as it listens', 5000); };
+    $('#djSave').onclick = async e => {
+      const b = e.currentTarget; b.disabled = true;
+      try {
+        const n = await window.DJ.hearAll(list, (k, all) => { b.textContent = `Listening ${k} of ${all}…`; });
+        if (n < 2) { toast('DJ Ri needs songs that are on this computer. Play the list with DJ mix first, then save the order', 8000); return; }
+        const pl = { name: `${name} (DJ order)`, tracks: window.DJ.order(list).map(t => ({ ...t, auto: undefined, dj: undefined })) }; S.playlists.push(pl); save();
+        toast(n < list.length ? `Saved. ${n} of ${list.length} songs are in mixing order, the rest follow as before` : `Saved as "${pl.name}"`, 7000);
+      } finally { b.disabled = false; b.textContent = 'Save smooth order'; }
+    };
+  }
   if (key === 'hist') $('#clrHist').onclick = () => { S.hiddenHist ||= {}; list.forEach(t => S.hiddenHist[t.id] = 1); S.history = []; save(); r.classList.add('hidden'); renderHome(); toast('Recently played cleared'); };
   if (plIdx !== undefined) $('#delPl').onclick = () => { S.playlists.splice(plIdx, 1); save(); r.classList.add('hidden'); renderHome(); };
   $('#home').classList.add('hidden'); r.classList.remove('hidden'); $('#main').scrollTop = 0;
@@ -351,7 +366,7 @@ function begin(t) {
   S.history.unshift(t); S.history = S.history.slice(0, 300); save();
   loadSegments(t); lyricsFor(t); hooks.onBegin.forEach(f => f(t));
 }
-function cancelFade() { if (fadeT) { clearInterval(fadeT); fadeT = null; } fading = false; players.forEach(p => { if (p !== au()) p.pause(); }); au().volume = VOL(); }
+function cancelFade() { window.DJ?.cancel(); if (fadeT) { clearInterval(fadeT); fadeT = null; } fading = false; players.forEach(p => { if (p !== au()) p.pause(); }); au().volume = VOL(); }
 const alog = m => invoke('log', { msg: String(m) }).catch(() => {});
 // Playback failures: bounded retries + a breaker. 4 failures within 30 s = stop skipping through the queue and tell the user
 // (an unlimited retry loop used to hammer YouTube about 6 times a second and made things worse).
@@ -377,6 +392,7 @@ addEventListener('online', () => { if (held) { clearTimeout(heldT); heldT = setT
 function again(t, pos) { dropUrl(t.id); pre = null; resumeAt = pos > 1 ? pos : 0; resumeId = t.id; return playCurrent(true); }
 let starting = null;                 // set while playCurrent is starting a stream: it handles its own errors, onerror stays out of it
 async function playCurrent(same) {
+  clearTimeout(endT); endT = 0;
   const t = queue[qi]; if (!t) return;
   if (resumeId !== t.id) { resumeAt = 0; resumeId = null; }
   cancelFade(); if (same !== true || begun !== t) begin(t);
@@ -467,23 +483,25 @@ async function crossfade(i, ms) {
     const dur = ms || S.fx.cross * 1000, t0 = Date.now(), v = () => VOL();
     fadeT = setInterval(() => {
       const k = Math.min(1, (Date.now() - t0) / dur); nw.volume = v() * k; old.volume = v() * (1 - k);
-      if (k >= 1) { clearInterval(fadeT); fadeT = null; old.pause(); old.volume = v(); fading = false; }
+      if (k >= 1) { clearInterval(fadeT); fadeT = null; old.pause(); old.volume = v(); fading = false; prefetch(); }
     }, ms ? 15 : 80);
   } catch (e) { fading = false; if (cur === t) { alog('crossfade into "' + t.title + '" failed: ' + e); again(t, 0); } }   // used to end in silence
 }
 
 /* gapless: the next song (already loaded into the idle player) starts a split second before this one ends, so there is no silence between songs.
    The audio events only tick about 4 times a second, so this checks every 40 ms. It only acts when the next song is really ready; otherwise the normal path runs. */
+let endT = 0;
 (function gaplessTick() {
   const p = au(); let wait = 600;
   if (!p.paused && finiteDur(p) && p.duration - p.currentTime < 2.2) wait = 40;   // only the last 2 seconds need the fast check
   setTimeout(gaplessTick, wait);
-  if (S.fx.gapless === false || S.fx.cross > 0 || fading || p.paused || isLive(cur) || !finiteDur(p) || p.duration < 2) return;
-  const left = p.duration - p.currentTime; if (left > .17 || left < 0) return;
+  if (S.fx.gapless === false || S.fx.cross > 0 || endT || fading || p.paused || isLive(cur) || !finiteDur(p) || p.duration < 2) return;
+  const lag = LAG(p), left = p.duration - p.currentTime; if (left > .17 || left < 0) return;
   if (repeat && queue.length === 1) return;
   const i = nextIdx(); if (i < 0 || !queue[i] || S.disliked?.[queue[i].id]) return;
   const idle = players[1 - ap]; if (!(pre && pre.id === queue[i].id && idle.readyState >= 3)) return;
-  window.__gapless = (window.__gapless || 0) + 1; crossfade(i, 150);
+  window.__gapless = (window.__gapless || 0) + 1; if (!lag) return void crossfade(i, 150);
+  const t = cur; endT = setTimeout(() => { endT = 0; if (cur === t && au() === p && !fading) crossfade(i, 150); }, lag / p.playbackRate * 1000);   // the last second is still on its way to your ears
 })();
 
 /* player events (both elements share handlers; only the active one drives the UI) */
@@ -499,10 +517,10 @@ const seek = $('#seek'); let seeking = false;
     if (f.stall > 3) { f.stall = 0; toast('Could not go on with "' + t.title + '", skipping…'); next(); } else again(t, pos);
   }, 2000); }
 players.forEach(p => {
-  p.onplay = p.onpause = () => { if (p !== au()) return; $('#playIco').innerHTML = p.paused ? I.play : I.pause; document.body.classList.toggle('paused', p.paused); hooks.onState.forEach(f => f(p)); };
+  p.onplay = p.onpause = () => { if (p !== au()) return; if (p.paused && !p.ended && fadeT) cancelFade(); $('#playIco').innerHTML = p.paused ? I.play : I.pause; document.body.classList.toggle('paused', p.paused); hooks.onState.forEach(f => f(p)); };
   p.addEventListener('loadstart', () => { p._ct = p._dur = 0; });
   p.onloadedmetadata = () => { p._dur = p.duration; p._ct = 0; if (p === au()) $('#dur').textContent = fmt(p.duration); };
-  p.onended = () => { if (p !== au() || fading) return; if (isLive(cur)) { playCurrent(); return; }   // a station dropped the stream: reconnect
+  p.onended = late => { if (p !== au() || fading || endT) return; const lag = late === true || isLive(cur) ? 0 : LAG(p); if (lag) { const t = cur; endT = setTimeout(() => { endT = 0; if (cur === t && au() === p && p.ended) p.onended(true); }, lag / p.playbackRate * 1000); return; } if (isLive(cur)) { playCurrent(); return; }   // a station dropped the stream: reconnect
     const at = p._ct || 0, f = cur && rt(cur);                        // the connection closed in the middle of the song: go on from there, do not jump to the next one
     if (f && isFinite(p._dur) && p._dur - at > 6 && at > (f.cut ?? -9) + 5) { f.cut = at; alog('"' + cur.title + '" ended early at ' + Math.round(at) + ' of ' + Math.round(p._dur) + ' s, continuing'); if (!hold(cur, at)) again(cur, at); return; }
     repeat && queue.length === 1 ? (p.currentTime = 0, p.play()) : next(); };
@@ -519,7 +537,7 @@ players.forEach(p => {
   p.ontimeupdate = () => {
     const ct = p.currentTime, d = p.duration || 0; if (!p.ended && ct) p._ct = ct; if (p !== au()) return;
     if (!seeking && d) { seek.value = ct / d * 1000; $('#prog i').style.width = ct / d * 100 + '%'; }
-    $('#cur').textContent = fmt(ct); syncLyrics(ct); hooks.onTime.forEach(f => f(p, ct, d));
+    $('#cur').textContent = fmt(ct); syncLyrics(ct - LAG(p)); hooks.onTime.forEach(f => f(p, ct, d));
     for (const s of segs) if (ct >= s[0] && ct < s[1] - .4) { p.currentTime = s[1]; toast('Skipped sponsor / non-music part'); window.RI?.onSkip?.(); break; }
     if (S.fx.cross > 0 && !fading && d > S.fx.cross * 3 && d - ct <= S.fx.cross && !(repeat && queue.length === 1)) { const i = nextIdx(); if (i >= 0) crossfade(i); }
   };
@@ -567,7 +585,7 @@ function toggleStage() {
   $('#lyricsBtn').classList.toggle('on', on);
   if (on && cur) loadLyrics(cur); else if (on) $('#lyricsBody').innerHTML = '<div class="nolyr">Play something and the words show up here.</div>';
 }
-$('#lyricsBtn').onclick = $('#npBtn').onclick = toggleStage;
+$('#npBtn').onclick = toggleStage;
 function parseLrc(s) { const out = []; for (const line of s.split('\n')) { const m = line.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)/); if (m) out.push({ t: +m[1] * 60 + +m[2], x: m[3].trim() }); } return out; }
 /* Lyrics: LRCLIB first (synced), then YouTube Music (timed, then plain), then LRCLIB plain. One lookup per song, shared by the screen, the widget and the desktop bar. */
 const lyrCache = new Map();
@@ -647,8 +665,8 @@ function trackMenu(t, x, y, ctx = {}) {
   p.onclick = e => {
     const el = e.target.closest('.it'); if (!el) return; const a = el.dataset.a; unpop();
     if (a === 'play') playList([t], 0);
-    if (a === 'next') { queue.splice(qi + 1, 0, t); toast('Playing next'); }
-    if (a === 'queue') { queue.push(t); toast('Added to queue'); }
+    if (a === 'next') queueNext(t);
+    if (a === 'queue') queueAdd(t);
     if (a === 'like') { const i = S.liked.indexOf(t.id); i < 0 ? S.liked.push(t.id) : S.liked.splice(i, 1); S.plays[t.id] ||= { track: t, count: 0 }; save(); renderHomeSoon(); }
     if (a === 'dl') window.DLX?.toggle(t);
     if (a === 'dis') window.DESK?.dislike(t);
@@ -733,7 +751,7 @@ function fadeOutStop() { sleepT = null; let v = VOL(); const id = setInterval(()
 
 /* ---------- keys + window ---------- */
 // shortcuts: editable in Settings → Keyboard shortcuts (stored in S.keys)
-const KEYS0 = { toggle: 'Space', next: 'n', prev: 'p', fwd: 'ArrowRight', back: 'ArrowLeft', volUp: 'ArrowUp', volDown: 'ArrowDown', mute: 'm', like: 'Shift+l', search: '/', lyrics: 'l', mini: 'Ctrl+m', settings: 'Ctrl+,' };
+const KEYS0 = { toggle: 'Space', next: 'n', prev: 'p', fwd: 'ArrowRight', back: 'ArrowLeft', volUp: 'ArrowUp', volDown: 'ArrowDown', mute: 'm', like: 'Shift+l', search: '/', lyrics: 'l', queue: 'q', mini: 'Ctrl+m', settings: 'Ctrl+,' };
 const keyOf = e => { const k = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toLowerCase() : e.key; return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey && (e.key.length > 1 || /[a-z]/i.test(e.key)) ? 'Shift+' : '') + k; };
 const KEYS = () => Object.assign({}, KEYS0, S.keys || {});
 let muteVol = 0;
@@ -741,7 +759,7 @@ const ACTIONS = {
   toggle, next: () => next(), prev, fwd: () => { if (!isLive(cur)) au().currentTime += 10; }, back: () => { if (!isLive(cur)) au().currentTime -= 10; },
   volUp: () => { const v = $('#vol'); v.value = Math.min(100, +v.value + 5); v.oninput({ target: v }); }, volDown: () => { const v = $('#vol'); v.value = Math.max(0, +v.value - 5); v.oninput({ target: v }); },
   mute: () => { const v = $('#vol'); if (+v.value) { muteVol = +v.value; v.value = 0; } else v.value = muteVol || 60; v.oninput({ target: v }); toast(+v.value ? 'Sound on' : 'Muted'); },
-  like: () => $('#likeBtn').click(), search: () => qEl.focus(), lyrics: () => toggleStage(), mini: () => window.RI?.toggleMini?.(), settings: () => window.SETTINGS?.toggle(),
+  like: () => $('#likeBtn').click(), search: () => qEl.focus(), lyrics: () => window.NPX?.openTab?.('lyrics'), queue: () => window.NPX?.openTab?.('queue'), mini: () => window.RI?.toggleMini?.(), settings: () => window.SETTINGS?.toggle(),
 };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || window.__recKey) return;
