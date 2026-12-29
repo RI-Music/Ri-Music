@@ -5,9 +5,12 @@ ver="$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)"
 app="dist/RI Music.app"; c="$app/Contents"
 rm -rf dist; mkdir -p "$c/MacOS" "$c/Resources" dist/icon.iconset
 lipo -create target/aarch64-apple-darwin/release/ri-music target/x86_64-apple-darwin/release/ri-music -output "$c/MacOS/ri-music"
-# one file for both kinds of Mac; it sits next to the program, where the app looks first
-curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos -o "$c/MacOS/yt-dlp"
-chmod 755 "$c/MacOS/ri-music" "$c/MacOS/yt-dlp"
+# the unpacked build for both kinds of Mac: the single-file one unpacks itself on every start, which made each lookup slow.
+# A link to it sits next to the program, where the app looks first
+curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos.zip -o dist/yt-dlp.zip
+unzip -q dist/yt-dlp.zip -d "$c/Resources/yt-dlp"; rm dist/yt-dlp.zip
+ln -s ../Resources/yt-dlp/yt-dlp_macos "$c/MacOS/yt-dlp"
+chmod 755 "$c/MacOS/ri-music" "$c/Resources/yt-dlp/yt-dlp_macos"
 for s in 16 32 128 256 512; do
   sips -z $s $s src-tauri/icons/icon.png --out "dist/icon.iconset/icon_${s}x${s}.png" >/dev/null
   sips -z $((s*2)) $((s*2)) src-tauri/icons/icon.png --out "dist/icon.iconset/icon_${s}x${s}@2x.png" >/dev/null
@@ -33,7 +36,7 @@ cat > "$c/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 # no Apple developer account: signed "for itself" only, so Apple chips agree to run it
-codesign --force -s - "$c/MacOS/yt-dlp"
+codesign --force -s - "$c/Resources/yt-dlp/yt-dlp_macos"
 codesign --force -s - "$app"
 codesign --verify --deep --strict "$app"
 mkdir dist/dmg; cp -R "$app" dist/dmg/; ln -s /Applications dist/dmg/Applications

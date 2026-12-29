@@ -1857,6 +1857,9 @@ fn main() {
     }
     builder
         .setup(|app| {
+            // macOS checks a program the first time it runs: let that happen now, not on the first song
+            #[cfg(target_os = "macos")]
+            std::thread::spawn(|| { let _ = os::cmd(&ytdlp()).arg("--version").output(); });
             refresh_hosts(&srvs_load(app.handle()));
             if let Ok(d) = app.path().app_data_dir() { let _ = fs::create_dir_all(&d); let _ = HELPER_DIR.set(d.clone()); spotdirect::init(d); tauri::async_runtime::spawn(spotdirect::warm()); std::thread::spawn(background); }
             let _ = fs::create_dir_all(dl_dir()); refresh_hosts(&srvs_load(app.handle()));

@@ -26,7 +26,7 @@ body.light .htx .go2{color:#fff}
 /* ---------- welcome ---------- */
 #welcome{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:radial-gradient(90% 70% at 50% 0%,color-mix(in srgb,var(--c1) 22%,#08080b),#08080b 70%);color:#fff}
 body.welcoming #top{z-index:31}body.welcoming #searchbox,body.welcoming #modeSeg,body.welcoming .tools{visibility:hidden}
-.wl-skip{position:absolute;right:22px;top:20px;z-index:32;padding:8px 14px;border-radius:16px;color:rgba(255,255,255,.6);font-size:13px}.wl-skip:hover{color:#fff;background:rgba(255,255,255,.08)}
+.wl-skip{position:absolute;right:22px;top:74px;z-index:32;padding:8px 14px;border-radius:16px;color:rgba(255,255,255,.6);font-size:13px}.wl-skip:hover{color:#fff;background:rgba(255,255,255,.08)}
 body.welcoming .wl-skip{z-index:32}
 .wl-body{flex:1;overflow-y:auto;display:flex;padding:70px 24px 10px}
 .wl-step{margin:auto;width:min(620px,100%);text-align:center;animation:rise .5s var(--ease) both}
