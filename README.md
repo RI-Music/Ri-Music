@@ -1,5 +1,11 @@
 <div align="center">
 
+<a href="https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU"><img src="https://raw.githubusercontent.com/RI-Music/Ri-Music/main/docs/images/support.svg" height="50" alt="Buy me a coffee (PayPal)"></a>&nbsp;&nbsp;<a href="https://www.instagram.com/ri.projects"><img src="https://raw.githubusercontent.com/RI-Music/Ri-Music/main/docs/images/instagram-ri.svg" height="50" alt="Instagram @ri.projects"></a>
+
+</div>
+
+<div align="center">
+
 <img src="assets/ri-128.png" width="96" alt="RI Music logo">
 
 # RI Music
@@ -13,10 +19,6 @@
 <img src="docs/images/demo.gif" width="860" alt="Playing a song, opening the player with moving lyrics and switching on a mod">
 
 <br><br>
-
-<a href="https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU"><img src="docs/images/donate.svg" width="200" alt="Donate with PayPal"></a>
-
-<a href="https://www.instagram.com/ri.projects"><img src="https://raw.githubusercontent.com/RI-Music/Ri-Music/main/docs/images/instagram-ri-projects.svg" height="36" alt="Instagram @ri.projects"></a>
 
 </div>
 
