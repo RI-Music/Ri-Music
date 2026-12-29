@@ -16,6 +16,8 @@
 
 <a href="https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU"><img src="docs/images/donate.svg" width="200" alt="Donate with PayPal"></a>
 
+<a href="https://www.instagram.com/ri.projects"><img src="https://raw.githubusercontent.com/RI-Music/Ri-Music/main/docs/images/instagram-ri-projects.svg" height="36" alt="Instagram @ri.projects"></a>
+
 </div>
 
 ## What is RI Music?
