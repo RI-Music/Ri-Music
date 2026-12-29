@@ -1,0 +1,18 @@
+# Tries RI Music on macOS. Experimental: kept apart from build.yml so it cannot hold back a release.
+name: Mac (experimental)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "src-tauri -> ../target" }
+      - name: Build
+        run: cd src-tauri && RI_SPOTIFY_CLIENT_ID="" CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo build --release
+      - uses: actions/upload-artifact@v4
+        with: { name: mac-experimental, path: target/release/ri-music }
