@@ -214,3 +214,9 @@ body.light #settings .sw:not(.on){background:rgba(20,20,40,.2)}
 body.m-pixel{--wide:var(--font)}
 body.m-pixel .tt,body.m-pixel .meta .t,body.m-pixel .sl b,body.m-pixel .np-tabs button,body.m-pixel .np-titles small,body.m-pixel .ln,body.m-pixel #djBadge,body.m-pixel .q-list h4,body.m-pixel #setNav button,body.m-pixel .stabs button{font-family:var(--font)}
 body.m-pixel .ipill,body.m-pixel .nb,body.m-pixel .np-tabs button,body.m-pixel .scard,body.m-pixel #stage,body.m-pixel #settings,body.m-pixel .sseg,body.m-pixel .sseg button{border-radius:4px}
+
+/* a new version is waiting */
+#updBar{position:absolute;right:18px;top:58px;z-index:41;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:18px;font-size:13px;font-weight:500;max-width:min(560px,80vw)}
+#updBar.hidden{display:none}
+#updBar .upx{background:none;border:0;color:inherit;opacity:.55;cursor:pointer;padding:4px 8px}
+body.light #updBar{background:rgba(250,250,253,.95);color:var(--fg)}

@@ -2,7 +2,7 @@
 // Ideas from YesPlayMusic (accent palette, lyric options, shortcut recorder) and Pear Desktop (plugin toggles); fresh code.
 (() => {
 const P = window.PLX, NP = window.NPX;
-const SYS0 = { cacheMb: 0, close: 'quit', lyrSize: 1, lyrAlign: 'left', cards: 'disc', theme: 'dark', css: '', lyrBg: 'blur', lyrTime: false, mini: 'solid', skipDis: true, suggest: true, songGb: 3 };
+const SYS0 = { cacheMb: 0, close: 'quit', lyrSize: 1, lyrAlign: 'left', cards: 'disc', autoUpd: true, theme: 'dark', css: '', lyrBg: 'blur', lyrTime: false, mini: 'solid', skipDis: true, suggest: true, songGb: 3 };
 const Y = () => { S.sys ||= {}; for (const k in SYS0) if (!(k in S.sys)) S.sys[k] = SYS0[k]; return S.sys; };
 const ACCENTS = [['Lilac', '#a78bfa'], ['Sky', '#38bdf8'], ['Mint', '#34d399'], ['Sun', '#fbbf24'], ['Rose', '#fb7185'], ['Flame', '#f97316']];
 const ACT_NAMES = { toggle: 'Play / pause', next: 'Next', prev: 'Previous', fwd: 'Forward 10 s', back: 'Back 10 s', volUp: 'Volume up', volDown: 'Volume down', mute: 'Mute', like: 'Like current', search: 'Search', lyrics: 'Lyrics', queue: 'Up next', mini: 'Mini player', settings: 'Settings' };
@@ -196,6 +196,9 @@ function sections(id) {
     R.h('RI Music'),
     R.html(`<div class="about"><img src="ri.png" alt=""><div><b>RI Music</b><span id="aboutV">version …</span><p>Ad-free music, videos and live radio. Free and open source.</p></div></div>`,
       async () => { try { $('#aboutV').textContent = 'version ' + await T.app.getVersion(); } catch { $('#aboutV').textContent = ''; } }),
+    R.h('Updates'),
+    R.html(row('Check for updates', '<span id="updS">RI Music also looks by itself when it starts</span>', '<button class="sbtn" id="updB">Check now</button>'), el => window.UPD?.bind(el)),
+    R.toggle('Update automatically', 'Download and install new versions by themselves. They start the next time you open RI Music', () => Y().autoUpd, v => Y().autoUpd = v),
     R.h('Tell a friend'),
     R.btn('Share RI Music', 'Copies a short text with the download link', 'Copy', () => copy(`I listen with RI Music: no ads, a real turntable and a DJ that mixes on the beat. Free for Linux and Windows. ${SITE}\n#RIMusic #opensource #linux #musicplayer`, 'Copied. Paste it anywhere')),
     R.btn('Website', 'Downloads and pictures', 'Open', () => invoke('open_url', { url: SITE }).catch(e => toast(String(e)))),

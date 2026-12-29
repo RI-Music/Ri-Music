@@ -33,6 +33,16 @@ jobs:
         run: bash packaging/build.sh
       - name: Code tests
         run: cd src-tauri && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target-test" cargo test --release
+      # not allowed to stop the build: it needs GitHub's release page to answer
+      - name: Update from the published release
+        continue-on-error: true
+        run: |
+          mkdir /tmp/upd && tar -xzf dist/*.tar.gz -C /tmp/upd
+          export XDG_DATA_HOME=/tmp/upd-data XDG_RUNTIME_DIR=/tmp/upd-run RI_SELFTEST=update RI_UPDATE_AS=0.0.1
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          timeout 300 dbus-run-session -- xvfb-run -a /tmp/upd/*/ri-music.sh || true
+          cat "$XDG_DATA_HOME/app.ri.music/ri.log"
+          grep -q "update test: PASS" "$XDG_DATA_HOME/app.ri.music/ri.log"
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -172,6 +182,14 @@ jobs:
           log="$APPDATA/app.ri.music/ri.log"
           cat "$log" | grep -v "idle O" || true
           grep -q "uifix test: PASS equalizer" "$log"
+      - name: Update from the published release
+        continue-on-error: true
+        shell: bash
+        run: |
+          export RI_SELFTEST=update RI_UPDATE_AS=0.0.1
+          (cd "$LOCALAPPDATA/Programs/RI Music" && timeout 300 ./ri-music.exe) || true
+          grep "update" "$APPDATA/app.ri.music/ri.log"
+          grep -q "update test: PASS" "$APPDATA/app.ri.music/ri.log"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "dist/*" }
 

@@ -75,6 +75,7 @@ It brings the places your music lives into one window: YouTube Music, YouTube, S
 
 ### Make it yours
 - 12 themes, including an Apple-like one, in dark and light.
+- **Updates itself:** it looks for a new version, checks the download and installs it. Packages from your system ask for your password first. Switch it off in Settings > About.
 - **Mods:** slowed + reverb, nightcore, 8D, lo-fi, karaoke, seven looks, and [your own](docs/MODS.md).
 - Your own keyboard shortcuts and CSS.
 

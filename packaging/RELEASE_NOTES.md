@@ -1,17 +1,14 @@
-**A new look, and a DJ.**
+**RI Music can now update itself.**
 
-- **DJ Ri:** Settings > Playback & DJ now has Off, Crossfade and DJ Ri. DJ Ri finds the beat of both songs and blends them in time. When the tempos are too far apart it rides a filter instead. Everything happens on your computer.
-- **DJ a whole playlist:** open a playlist and choose *DJ mix*, or *Save smooth order* to keep the order as a new playlist. DJ Ri listens only to songs already on your computer, so a fresh list gets sorted as it plays.
-- **New player:** big lyrics, Up next and Similar as tabs, and a turntable whose arm moves in as the song plays. Stopped, the arm rests beside the record: click it to play, drag it to move through the song.
-- **Queue:** drag songs to reorder them, send one to the front, or empty the list. Songs you add now come before AutoPlay's picks.
-- **Search suggestions:** recent searches, your own library, then YouTube's. What you type is sent to YouTube for this; you can switch it off.
-- **Settings** as cards, a storage overview with a limit you choose, and four new themes: Apple, Midnight, Lavender and Ember.
+- **Check for updates:** Settings > About.
+- **Update automatically** (on by default): a new version is downloaded, checked against the release's checksums and installed. It starts the next time you open RI Music.
+- The `.deb`, `.rpm` and Arch packages ask for your password before installing.
 
-**Fixed:** with the equalizer or other sound effects on, lyrics ran a second early and the last second of a song was cut off. Pausing during a crossfade left the old song playing. "Add to queue" put songs behind 30 AutoPlay picks. The sliders were invisible in light mode.
+**Already on 0.3.0 or older?** Download this one by hand once. After that it looks after itself.
 
 | Your computer | File |
 | --- | --- |
-| Windows 10 / 11 (**beta**) | `RI-Music-0.3.0-setup.exe`, or the `.zip` |
+| Windows 10 / 11 (**beta**) | `RI-Music-0.3.1-setup.exe`, or the `.zip` |
 | Ubuntu 22.04+, Debian 12+, Mint 21+, Pop!_OS | `.deb` |
 | Fedora, openSUSE | `.rpm` |
 | Arch, Manjaro, EndeavourOS | `.pkg.tar.zst` |
