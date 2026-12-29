@@ -331,7 +331,7 @@ for line in sys.stdin:
     if line: pool.submit(work, json.loads(line))
 "#;
 fn helper_start() -> bool {
-    if cfg!(windows) { return false; }                                   // no Python there: yt-dlp.exe answers directly
+    if cfg!(any(windows, target_os = "macos")) { return false; }        // no Python there (macOS would ask to install developer tools): yt-dlp answers directly
     let _one = lk(&HELPER_START); if lk(&HELPER).is_some() { return true; }
     static RUN: AtomicU64 = AtomicU64::new(1); let run = RUN.fetch_add(1, Ordering::Relaxed);
     let Some(dir) = HELPER_DIR.get() else { return false };
