@@ -197,5 +197,6 @@ mod tests {
     fn fmt(url: &str) -> Fmt { Fmt { itag: 140, url: url.into(), mime: String::new(), lines: 0, size: 0, rate: 0, default_audio: true } }
     #[test] fn finds_the_experiment() { assert!(cut_off(&[fmt(U)])); assert!(!cut_off(&[fmt(&U.replace("52227522", "52227523"))])); }
     #[test] fn names_the_backup_server_once() { let b = backup_of(U).unwrap(); assert!(b.starts_with("https://rr4---sn-u1ua85-5i.googlevideo.com/videoplayback?")); assert!(backup_of(&b).is_none()); assert!(backup_of("https://example.com/?mn=a%2Csn-b&fvip=1").is_none()); }
+    #[test] fn reads_search_suggestions() { let v = serde_json::json!({ "contents": [{ "searchSuggestionsSectionRenderer": { "contents": [{ "searchSuggestionRenderer": { "suggestion": { "runs": [{ "text": "daft p", "bold": true }, { "text": "unk" }] } } }, { "other": 1 }] } }] }); assert_eq!(suggestions(&v), vec!["daft punk"]); assert!(suggestions(&serde_json::json!({})).is_empty()); }
     #[test] fn reads_whole_parameter_names_only() { assert_eq!(param(U, "itag"), Some("140")); assert_eq!(param("https://x/?aitag=1&v=2", "itag"), None); }
 }

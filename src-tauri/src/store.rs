@@ -19,7 +19,7 @@ const FIRST: u64 = 64 * 1024;
 const BLOCK: u64 = 256 * 1024;
 const HEAD_BLOCKS: usize = 3;               // 64 KB + 2 x 256 KB: about 18 s of audio, enough to start and to ride out a lookup
 const WORKERS: usize = 3;
-const CAP_BYTES: u64 = 3 << 30;
+static CAP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(3 << 30);   // how much space saved songs may take (Settings > System)
 const BIG: u64 = 16 << 20;                    // longer than about 17 minutes (mixes, albums): never fetched whole ahead of time, only around where you listen
 const OPEN_MAX: usize = 48;                  // files kept open at most; the desktop allows an app only 1024 in total
 
@@ -382,15 +382,20 @@ pub async fn prep_state(items: Vec<PrepIn>, quality: Option<String>) -> Vec<Stri
 #[tauri::command]
 pub async fn store_info() -> Value { let d = dir(); let (mut n, mut bytes) = (0u64, 0u64); if let Some(d) = d { for e in fs::read_dir(d).into_iter().flatten().flatten() { if e.path().extension().map(|x| x == "bin").unwrap_or(false) { n += 1; bytes += e.metadata().map(|m| os::on_disk(&m)).unwrap_or(0); } } } serde_json::json!({ "songs": n, "bytes": bytes, "queued": PREP_Q.lock().unwrap_or_else(|e| e.into_inner()).len() }) }
 
+// The space limit chosen in Settings; a smaller one is applied right away
+#[tauri::command]
+pub async fn store_limit(mb: u64) { CAP.store(mb.clamp(200, 50_000) << 20, std::sync::atomic::Ordering::Relaxed); let _ = tauri::async_runtime::spawn_blocking(trim).await; }
+
 // ------------------------------------------------------------------ housekeeping
 pub fn init() {
     std::thread::spawn(|| {
-        trim();
-        loop { std::thread::sleep(Duration::from_secs(5)); vidmap_save(); }
+        trim(); let mut n = 0u32;
+        loop { std::thread::sleep(Duration::from_secs(5)); vidmap_save(); n += 1; if n % 360 == 0 { trim(); } }   // also every half hour, for people who never close the app
     });
 }
-// keep the store under about 3 GB: the files not touched for longest go first (with their .idx); leftovers of the earlier scheme go at once
+// keep the store under its limit: the files not touched for longest go first (with their .idx); leftovers of the earlier scheme go at once
 fn trim() {
+    let cap = CAP.load(std::sync::atomic::Ordering::Relaxed);
     let Some(d) = dir() else { return };
     let _ = vidmap_get("", "");                                          // loads the map
     let used: std::collections::HashSet<String> = lk(&VIDMAP).as_ref().map(|m| m.values().map(|v| v.0.clone()).collect()).unwrap_or_default();
@@ -411,9 +416,9 @@ fn trim() {
         }
     }
     if n > 0 { log(format!("audio store: removed {n} unused cache files, {} MB", freed >> 20)); }
-    let mut sum: u64 = files.iter().map(|f| f.1).sum(); if sum <= CAP_BYTES { return; }
+    let mut sum: u64 = files.iter().map(|f| f.1).sum(); if sum <= cap { return; }
     files.sort_by_key(|f| f.0);
-    for (_, l, p) in files { if sum <= CAP_BYTES * 2 / 3 { break; } let _ = fs::remove_file(p.with_extension("idx")); if fs::remove_file(&p).is_ok() { sum = sum.saturating_sub(l); } }
+    for (_, l, p) in files { if sum <= cap / 3 * 2 { break; } let _ = fs::remove_file(p.with_extension("idx")); if fs::remove_file(&p).is_ok() { sum = sum.saturating_sub(l); } }
 }
 
 #[cfg(test)]

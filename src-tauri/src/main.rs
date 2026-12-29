@@ -201,6 +201,31 @@ async fn match_tracks(queries: Vec<String>, durations: Option<Vec<f64>>) -> Resu
     }).await.map_err(|e| e.to_string())?
 }
 
+// What people usually search for that starts like this (shown under the search field while typing).
+fn suggestions(v: &Value) -> Vec<String> {
+    let mut out: Vec<String> = vec![];
+    for sec in v["contents"].as_array().into_iter().flatten() {
+        for it in sec["searchSuggestionsSectionRenderer"]["contents"].as_array().into_iter().flatten() {
+            let s: String = it["searchSuggestionRenderer"]["suggestion"]["runs"].as_array().into_iter().flatten().filter_map(|r| r["text"].as_str()).collect();
+            if !s.is_empty() && !out.contains(&s) { out.push(s); }
+        }
+    }
+    out
+}
+#[tauri::command]
+async fn suggest(query: String, video: Option<bool>) -> Result<Vec<String>, String> {
+    let q: String = query.trim().chars().take(100).collect(); if q.is_empty() { return Ok(vec![]); }
+    tauri::async_runtime::spawn_blocking(move || {
+        if video == Some(true) {
+            let v: Value = api_agent().get("https://suggestqueries.google.com/complete/search").query("client", "firefox").query("ds", "yt").query("q", &q).set("User-Agent", UA).timeout(Duration::from_secs(4)).call().map_err(|e| e.to_string())?.into_json().map_err(|e| e.to_string())?;
+            return Ok(v[1].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect());
+        }
+        let body = serde_json::json!({ "context": { "client": { "clientName": "WEB_REMIX", "clientVersion": "1.20250115.01.00", "hl": "en", "gl": "US" } }, "input": q });
+        let v: Value = api_agent().post("https://music.youtube.com/youtubei/v1/music/get_search_suggestions?prettyPrint=false").set("Origin", "https://music.youtube.com").set("User-Agent", UA).timeout(Duration::from_secs(4)).send_json(body).map_err(|e| e.to_string())?.into_json().map_err(|e| e.to_string())?;
+        Ok(suggestions(&v))
+    }).await.map_err(|e| e.to_string())?
+}
+
 // Music mode: YouTube Music songs + SoundCloud. Video mode: YouTube videos only.
 #[tauri::command]
 async fn search(query: String, mode: Option<String>) -> Result<Vec<Track>, String> {
@@ -561,7 +586,7 @@ fn set_opaque(app: tauri::AppHandle, on: bool) -> Result<(), String> {
 }
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
-    const OK: [&str; 8] = ["exportify.net", "developer.spotify.com", "console.cloud.google.com", "www.last.fm", "discord.com", "listenbrainz.org", "accounts.spotify.com", "www.spotify.com"];
+    const OK: [&str; 10] = ["ri-music.github.io", "github.com", "exportify.net", "developer.spotify.com", "console.cloud.google.com", "www.last.fm", "discord.com", "listenbrainz.org", "accounts.spotify.com", "www.spotify.com"];
     match host_of(&url) { Some(h) if OK.contains(&h.as_str()) => { open_browser(&url); Ok(()) } _ => Err("That link is not allowed".into()) }
 }
 
@@ -1838,7 +1863,7 @@ fn main() {
             #[cfg(target_os = "linux")] { let h = app.handle().clone(); tauri::async_runtime::spawn(async move { match mpris::start(h).await { Ok(c) => { let _ = mpris::MCONN.set(c); } Err(e) => eprintln!("mpris: {e}") } }); }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![mods::mods_list, mods::mods_open, sp_direct_refused, store::prep_submit, store::prep_state, store::store_info, yt_music_types, sp_direct_status, sp_direct_login, sp_direct_logout, sp_sync, sp_sync_status, sp_sync_logout, sp_direct_url, set_opaque, search, stream_url, stream_info, match_tracks, ytm_radio, ytm_lyrics, now_set, notify, import_playlist, load_state, save_state, spotify_status, spotify_login, spotify_logout, spotify_library, spotify_tracks, log, selftest, scrobble_status, scrobble_lb, scrobble_lf_login, scrobble_lf_web, open_url, google_status, google_logout, google_login, google_library, google_tracks, yt_status, yt_logout, yt_login, yt_library, yt_tracks, video_url, spotify_link, sc_status, sc_logout, sc_login, sc_library, sc_tracks, local_add, local_remove, srv_status, srv_logout, srv_login, plex_login, srv_library, srv_tracks, scrobble_clear, scrobble, discord_set, radio_search, radio_facets, radio_click, radio_play, radio_now, autostart_get, autostart_set, cache_info, cache_clear, audio_outputs, audio_route, dl_list, dl_start, dl_remove, dl_open, gapless_files, media_set])
+        .invoke_handler(tauri::generate_handler![mods::mods_list, mods::mods_open, sp_direct_refused, store::prep_submit, store::prep_state, store::store_info, store::store_limit, yt_music_types, sp_direct_status, sp_direct_login, sp_direct_logout, sp_sync, sp_sync_status, sp_sync_logout, sp_direct_url, set_opaque, search, suggest, stream_url, stream_info, match_tracks, ytm_radio, ytm_lyrics, now_set, notify, import_playlist, load_state, save_state, spotify_status, spotify_login, spotify_logout, spotify_library, spotify_tracks, log, selftest, scrobble_status, scrobble_lb, scrobble_lf_login, scrobble_lf_web, open_url, google_status, google_logout, google_login, google_library, google_tracks, yt_status, yt_logout, yt_login, yt_library, yt_tracks, video_url, spotify_link, sc_status, sc_logout, sc_login, sc_library, sc_tracks, local_add, local_remove, srv_status, srv_logout, srv_login, plex_login, srv_library, srv_tracks, scrobble_clear, scrobble, discord_set, radio_search, radio_facets, radio_click, radio_play, radio_now, autostart_get, autostart_set, cache_info, cache_clear, audio_outputs, audio_route, dl_list, dl_start, dl_remove, dl_open, gapless_files, media_set])
         .build(tauri::generate_context!())
         .expect("error while building RI Music")
         .run(|_app, event| {
