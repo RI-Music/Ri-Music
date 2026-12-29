@@ -193,39 +193,42 @@ function renderHome() {
   setTimeout(() => warm([...recent.slice(0, 5), ...disc.slice(0, 4), ...mine.slice(0, 4), ...top.slice(0, 4), ...jump.slice(0, 3)], 16), 1200);
   const svc = (items, attr, title, sub) => items.length ? `<h2>${title} <small>${sub}</small></h2><div class="row">${items.map(p => `<div class="card pl sp ${music ? '' : 'vid'} rise" style="--i:${p._i}" ${attr}="${esc(p.id)}" data-i="${p._i}"><div class="${music ? 'cv' : 'vth'}" ${bg(p.image)}>${p.image ? '' : '<div style="display:grid;place-items:center;font-size:40px;grid-column:span 2;grid-row:span 2">♪</div>'}</div><div class="n">${esc(p.name)}</div><div class="s">${p.count ? p.count + ' songs' : 'tap to open'}</div></div>`).join('')}</div>` : '';
   const sub = (arr, ok) => arr.map((p, i) => ({ ...p, _i: i })).filter(ok);
-  let html = `<h1 class="rise">${hello}</h1><div class="sub rise" style="--i:1">${music ? 'Everything you play, replay and love. No ads, ever.' : 'Watch YouTube without ads. Clean, in your own player.'}</div>`;
+  const who = (S.me?.name || '').trim();
+  let html = `<h1 class="rise">${hello}${who ? ', ' + esc(who) : ''}</h1>`;
   const feat = music ? (cur && inMode(cur) ? cur : recent[0]) : null;
-  if (feat) html += `<div class="feat rise" style="--i:2;background-image:url('${esc(feat.thumb || 'ri.png')}')" data-feat="1"><div><small>${cur && cur.id === feat.id ? 'Now playing' : 'Continue listening'}</small><b>${esc(feat.title)}</b><span>${esc(feat.artist)}</span><i class="go2">${cur && cur.id === feat.id ? 'Open player' : '▶ Play'}</i></div></div>`;
-  if (again.length) html += `<h2 class="rise disc-h" style="--i:2">Listen again <small>songs you played before, picked fresh each time you open RI</small><button class="discbtn" id="againRef" title="Pick different songs">↻ Shuffle</button></h2><div class="row">${again.map((t, i) => discCard(t, i, 'again', S.plays[t.id]?.last ? ago(S.plays[t.id].last) + ' · ' + t.artist : undefined, i + 3)).join('')}</div>`;
+  const on = feat && cur && cur.id === feat.id;
+  const chips = music ? ['Lo-fi beats', 'Top hits', 'Daft Punk', 'Study focus', 'Arabic chill', 'Gym energy', 'Jazz night'] : ['Wrestling highlights', 'Tech reviews', 'Documentaries', 'Funny clips', 'Football goals', 'Tutorials'];
+  // the desk: what is on the turntable beside the places you go most
+  const tile = (k, name, n, art, i) => `<button class="qt rise" style="--i:${i}" data-pl="${k}"><i ${art}>${k === 'liked' ? '♥' : k === 'new' ? '＋' : ''}</i><span><b>${esc(name)}</b><small>${n}</small></span></button>`;
+  const count = n => `${n} ${music ? (n === 1 ? 'song' : 'songs') : (n === 1 ? 'video' : 'videos')}`;
+  const quick = tile('liked', music ? 'Liked songs' : 'Liked videos', count(liked.length), '', 1)
+    + pls.slice(0, 4).map(([p, i], k) => tile(i, p.name, count(p.tracks.length), bg(p.tracks[0]?.thumb || 'ri.png'), k + 2)).join('')
+    + tile('new', 'New playlist', '', '', 6);
+  const hero = feat ? `<div class="hero rise" data-feat="1"><div class="slv"><div class="vin ${on ? 'spin' : ''}"><b ${bg(feat.thumb || 'ri.png')}></b></div><div class="jkt" ${bg(feat.thumb || 'ri.png')}></div></div><div class="htx"><small>${on ? 'Now playing' : 'Pick up where you left off'}</small><b>${esc(feat.title)}</b><span>${esc(feat.artist)}</span><i class="go2">${on ? 'Open player' : '▶ Play'}</i></div></div>`
+    : `<div class="hero empty-h rise"><div class="htx"><b>${music ? 'Start your first record' : 'Find something to watch'}</b><span>Pick one, or search above.</span><div class="chips">${chips.map(q => `<button class="chip" data-q="${q}">${q}</button>`).join('')}</div></div></div>`;
+  html += `<div class="desk">${hero}<div class="quick" id="quick">${quick}</div></div>`;
+  if (again.length) html += `<h2 class="rise disc-h" style="--i:2">Listen again<button class="discbtn" id="againRef" title="Pick different songs">↻ Shuffle</button></h2><div class="row">${again.map((t, i) => discCard(t, i, 'again', S.plays[t.id]?.last ? ago(S.plays[t.id].last) + ' · ' + t.artist : undefined, i + 3)).join('')}</div>`;
   if (recent.length) html += `<h2 class="rise disc-h" style="--i:2">${music ? 'Recently played' : 'Recently watched'}<button class="discbtn" id="seeHist">See all ›</button></h2><div class="row">${recent.map((t, i) => (music ? discCard : vidCard)(t, i, 'recent', S.plays[t.id]?.last ? ago(S.plays[t.id].last) + ' · ' + t.artist : undefined, i + 3)).join('')}</div>`;
-  if (jump.length) html += `<h2 class="rise" style="--i:2">Jump back in <small>from your liked songs</small></h2><div class="row">${jump.map((t, i) => discCard(t, i, 'jump', undefined, i + 3)).join('')}</div>`;
-  if (top.length) html += `<h2>${music ? 'On repeat' : 'Watched most'} <small>your most replayed</small></h2><div class="row">${top.map((t, i) => (music ? discCard : vidCard)(t, i, 'top', `${S.plays[t.id].count} plays · ${t.artist}`)).join('')}</div>`;
-  if (music) html += `<h2 class="rise disc-h" style="--i:2">Discover <small>new songs picked from your taste, none you already have</small><button class="discbtn" id="discRef" title="Find new songs">↻ Refresh</button>${disc.length ? '<button class="discbtn" id="discSave" title="Save as a playlist">＋ Save</button>' : ''}</h2>${disc.length ? `<div class="row">${disc.map((t, i) => discCard(t, i, 'disc', undefined, i + 3)).join('')}</div>` : `<div class="empty">${S.libCache?.seeds?.length || Object.keys(S.plays).length ? 'Finding songs you will like…' : 'Play or like a few songs and I will start suggesting new ones.'}</div>`}`;
-  if (mine.length) html += `<h2 class="rise" style="--i:2">Made for you <small>from what you replay &amp; like</small></h2><div class="row">${mine.map((t, i) => discCard(t, i, 'mine', undefined, i + 3)).join('')}</div>`;
-  html += `<h2>Playlists</h2><div class="row">
-    ${liked.length ? `<div class="card pl ${music ? '' : 'vid'} rise" data-pl="liked"><div class="${music ? 'cv' : 'vth'}">${thumbs(liked)}</div><div class="n">${music ? 'Liked songs' : 'Liked videos'}</div><div class="s">${liked.length} ${music ? 'songs' : 'videos'}</div></div>` : ''}
-    ${pls.map(([p, i]) => `<div class="card pl ${music ? '' : 'vid'} rise" style="--i:${i + 1}" data-pl="${i}"><div class="${music ? 'cv' : 'vth'}">${thumbs(p.tracks)}</div><div class="n">${esc(p.name)}</div><div class="s">${p.tracks.length} ${music ? 'songs' : 'videos'}</div></div>`).join('')}
-    <div class="card pl new rise" data-pl="new"><div class="cv">＋</div><div class="n">New playlist</div></div></div>`;
+  if (jump.length) html += `<h2 class="rise" style="--i:2">Jump back in</h2><div class="row">${jump.map((t, i) => discCard(t, i, 'jump', undefined, i + 3)).join('')}</div>`;
+  if (top.length) html += `<h2>${music ? 'On repeat' : 'Watched most'}</h2><div class="row">${top.map((t, i) => (music ? discCard : vidCard)(t, i, 'top', `${S.plays[t.id].count} plays · ${t.artist}`)).join('')}</div>`;
+  if (music) html += `<h2 class="rise disc-h" style="--i:2">Discover<button class="discbtn" id="discRef" title="Find new songs">↻ Refresh</button>${disc.length ? '<button class="discbtn" id="discSave" title="Save as a playlist">＋ Save</button>' : ''}</h2>${disc.length ? `<div class="row">${disc.map((t, i) => discCard(t, i, 'disc', undefined, i + 3)).join('')}</div>` : `<div class="empty">${S.libCache?.seeds?.length || Object.keys(S.plays).length ? 'Finding songs you will like…' : 'Play or like a few songs and I will start suggesting new ones.'}</div>`}`;
+  if (mine.length) html += `<h2 class="rise" style="--i:2">Made for you</h2><div class="row">${mine.map((t, i) => discCard(t, i, 'mine', undefined, i + 3)).join('')}</div>`;
+  if (pls.length > 4) html += `<h2>All playlists</h2><div class="row">${pls.map(([p, i]) => `<div class="card pl ${music ? '' : 'vid'} rise" style="--i:${i + 1}" data-pl="${i}"><div class="${music ? 'cv' : 'vth'}">${thumbs(p.tracks)}</div><div class="n">${esc(p.name)}</div><div class="s">${count(p.tracks.length)}</div></div>`).join('')}</div>`;
   if (music) html += svc(sub(SP.items, () => true), 'data-sp', 'Your Spotify', 'plays ad-free through RI') + svc(sub(SCL.items, () => true), 'data-sc', 'Your SoundCloud', 'likes &amp; playlists');
   if (music) for (const k of Object.keys(EXT)) html += svc(sub(EXT[k].items, () => true), 'data-ex-' + k, EXLABEL[k], k === 'local' ? 'folders on this computer' : 'your server');
   html += svc(sub(YT.items, p => p.kind === 'any' || p.kind === m), 'data-yt', music ? 'Your YouTube Music' : 'Your YouTube', music ? 'liked music &amp; playlists' : 'likes, watch later &amp; playlists');
-  if (!recent.length) {
-    const chips = music ? ['Lo-fi beats', 'Top hits', 'Daft Punk', 'Study focus', 'Arabic chill', 'Gym energy', 'Jazz night'] : ['Wrestling highlights', 'Tech reviews', 'Documentaries', 'Funny clips', 'Football goals', 'Tutorials'];
-    html += `<div class="welcome rise" style="--i:3"><img src="ri.png" alt=""><div><b>${music ? 'Start your first record' : 'Find something to watch'}</b><p>${music ? 'Pick a vibe or search above. Everything you play lands on this screen as a disc.' : 'Videos play here with no ads. Pick a topic or search above.'}</p>
-    <div class="chips">${chips.map(q => `<button class="chip" data-q="${q}">${q}</button>`).join('')}</div></div></div>`;
-  }
   const home = $('#home'); home.innerHTML = html;
   const open = async (kind, p, cmd, key, extra) => {
     toast(`Loading ${p.name}…`, 40000);
     try { let list = await invoke(cmd, { id: p.id, ...(extra || {}) }); if (kind === 'yt' && (music || p.id === 'LM')) list = list.map(asMusic); toast(`${list.length} ${music ? 'songs' : 'videos'}`); openList(p.name, list, key + p.id); } catch (e) { toast(`${kind}: ${e}`, 8000); }
   };
-  home.querySelector('.feat')?.addEventListener('click', () => { if (cur && feat && cur.id === feat.id) window.RI?.openNP?.(); else playList([feat, ...recent.filter(t => t.id !== feat.id)], 0); });
+  home.querySelector('.hero[data-feat]')?.addEventListener('click', () => { if (cur && feat && cur.id === feat.id) window.RI?.openNP?.(); else playList([feat, ...recent.filter(t => t.id !== feat.id)], 0); });
   home.querySelectorAll('.chip[data-q]').forEach(c => c.onclick = () => { qEl.value = c.dataset.q; $('#clearq').classList.remove('hidden'); doSearch(c.dataset.q); });
   { const ar = $('#againRef'); if (ar) ar.onclick = () => { window.RI.again(true); renderHome(); }; const sh = $('#seeHist'); if (sh) sh.onclick = openHistory; }
   { const rb = $('#discRef'); if (rb) rb.onclick = () => { if (document.body.classList.contains('discBusy')) return; toast('Finding new songs for you…', 2500); window.RI?.discover?.(true).then(l => toast(l.length ? `${l.length} new songs` : 'Nothing new right now, try again in a bit')); };
     const sb = $('#discSave'); if (sb) sb.onclick = () => { const l = (S.disc?.tracks || []).slice(); if (!l.length) return; const pl = { name: 'Discover ' + new Date().toLocaleDateString(), tracks: window.RI.dedupe(l) }; S.playlists.push(pl); save(); toast(`Saved ${pl.tracks.length} songs as "${pl.name}"`); renderHome(); } }
   home.querySelectorAll('.card[data-l]').forEach(c => c.onclick = () => playList(ctxLists[c.dataset.l], +c.dataset.i));
-  home.querySelectorAll('.card[data-pl]').forEach(c => c.onclick = () => {
+  home.querySelectorAll('[data-pl]').forEach(c => c.onclick = () => {
     const k = c.dataset.pl; if (k === 'new') return newPlaylist();
     k === 'liked' ? openList(music ? 'Liked songs' : 'Liked videos', liked, 'liked') : openList(S.playlists[k].name, S.playlists[k].tracks, 'pl' + k, +k);
   });

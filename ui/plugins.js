@@ -612,13 +612,13 @@ window.RI = {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function homeTest() {
   const q = s => [...document.querySelectorAll(s)], playing = () => !au().paused && au().currentTime > .3;
-  await sleep(2500); log('home cards ' + JSON.stringify({ feat: !!document.querySelector('.feat'), recent: q('.card[data-l=recent]').length, top: q('.card[data-l=top]').length, playlists: q('.card[data-pl]').length }));
+  await sleep(2500); log('home cards ' + JSON.stringify({ feat: !!document.querySelector('.hero[data-feat]'), recent: q('.card[data-l=recent]').length, top: q('.card[data-l=top]').length, playlists: q('#home [data-pl]').length }));
   const wait = async (title) => { const t0 = performance.now(); while (performance.now() - t0 < 15000) { if (cur && cur.title === title && playing()) return Math.round(performance.now() - t0); await sleep(50); } return -1; };
   let target = ctxLists.recent[1]; q('.card[data-l=recent]')[1].click(); log('home: recent card click -> playing "' + (cur && cur.title) + '" in ' + await wait(target.title) + ' ms');
-  q('.card[data-pl=liked]')[0]?.click(); await sleep(500); log('home: Liked songs opened, rows=' + q('#results .tr').length + ' resultsVisible=' + !document.querySelector('#results').classList.contains('hidden'));
+  q('#home [data-pl=liked]')[0]?.click(); await sleep(500); log('home: Liked songs opened, rows=' + q('#results .tr').length + ' resultsVisible=' + !document.querySelector('#results').classList.contains('hidden'));
   target = ctxLists.liked[2]; q('#results .tr')[2]?.click(); log('home: song row click -> "' + (cur && cur.title) + '" playing in ' + await wait(target && target.title) + ' ms');
   document.querySelector('#back')?.click(); await sleep(300); log('home: back ok=' + !document.querySelector('#home').classList.contains('hidden'));
-  document.querySelector('.feat')?.click(); await sleep(600); log('home: featured card click -> Now Playing open=' + !document.querySelector('#stage').classList.contains('hidden'));
+  document.querySelector('.hero[data-feat]')?.click(); await sleep(600); log('home: featured card click -> Now Playing open=' + !document.querySelector('#stage').classList.contains('hidden'));
   S.history = S.history.filter(t => !String(t.id).startsWith('ytm:HT')); log('home test done');
 }
 async function spLive() {

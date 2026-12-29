@@ -199,6 +199,7 @@ function sections(id) {
     R.h('Updates'),
     R.html(row('Check for updates', '<span id="updS">RI Music also looks by itself when it starts</span>', '<button class="sbtn" id="updB">Check now</button>'), el => window.UPD?.bind(el)),
     R.toggle('Update automatically', 'Download and install new versions by themselves. They start the next time you open RI Music', () => Y().autoUpd, v => Y().autoUpd = v),
+    R.btn('Welcome tour', 'Name, accounts, theme and the five pointers again', 'Show', () => { close(); window.WELCOME?.start(); }),
     R.h('Tell a friend'),
     R.btn('Share RI Music', 'Copies a short text with the download link', 'Copy', () => copy(`I listen with RI Music: no ads, a real turntable and a DJ that mixes on the beat. Free for Linux and Windows. ${SITE}\n#RIMusic #opensource #linux #musicplayer`, 'Copied. Paste it anywhere')),
     R.btn('Website', 'Downloads and pictures', 'Open', () => invoke('open_url', { url: SITE }).catch(e => toast(String(e)))),
