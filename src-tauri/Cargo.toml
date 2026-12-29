@@ -26,10 +26,6 @@ librespot-oauth = { git = "https://github.com/crmne/librespot", rev = "46053103d
 
 tokio = { version = "1", features = ["time"] }
 
-# a see-through window on macOS
-[target.'cfg(target_os = "macos")'.dependencies]
-tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
-
 # media keys on Linux
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "5"

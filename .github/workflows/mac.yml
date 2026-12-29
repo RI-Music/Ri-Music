@@ -14,6 +14,11 @@ jobs:
         with: { targets: "aarch64-apple-darwin, x86_64-apple-darwin" }
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: "src-tauri -> ../target" }
+      # tauri-build wants this in the main dependency list; added here only, so Linux and Windows build from unchanged files
+      - name: Allow the see-through window
+        run: |
+          sed -i '' 's/features = \["tray-icon", "image-png"\]/features = ["tray-icon", "image-png", "macos-private-api"]/' src-tauri/Cargo.toml
+          grep -q macos-private-api src-tauri/Cargo.toml
       - name: Build for Apple chips and Intel
         run: |
           cd src-tauri
