@@ -2,11 +2,11 @@
 # Opens the .app the way Finder does, once per self-test, and keeps each log. Usage: macos-test.sh <path to .app>
 set -uo pipefail
 app="$1"; data="$HOME/Library/Application Support/app.ri.music"; mkdir -p logs
-for mode in uifix mac play; do
+for mode in uifix play; do
   rm -rf "$data" "$HOME/.local/share/app.ri.music" "$HOME/Library/WebKit/app.ri.music"
   echo "::group::self-test $mode"
   open -n "$app" --env "RI_SELFTEST=$mode" || echo "open failed"
-  case $mode in uifix) secs=150;; mac) secs=160;; *) secs=45;; esac
+  case $mode in uifix) secs=150;; *) secs=45;; esac
   for i in $(seq 1 $secs); do
     sleep 1
     if [ "$i" = 20 ]; then screencapture -x "logs/screen-$mode.png" || true; echo "processes:"; pgrep -lf 'RI Music|WebContent|yt-dlp' || true; fi

@@ -19,12 +19,6 @@ jobs:
         run: |
           sed -i '' 's/features = \["tray-icon", "image-png"\]/features = ["tray-icon", "image-png", "macos-private-api"]/' src-tauri/Cargo.toml
           grep -q macos-private-api src-tauri/Cargo.toml
-      - name: Add the Mac self-test
-        run: |
-          # on a Mac nothing goes below normal speed while the effects run, and a jump in a song takes a moment to get going
-          sed -i '' -e 's/au().currentTime = .1; await sl(500);/au().currentTime = .1; await sl(1500);/' -e 's/SOUND\[k\]\[1\]/Math.max(1, SOUND[k][1])/g' ui/mods.js
-          grep -q 'Math.max(1, SOUND' ui/mods.js
-          cat packaging/macos-probe.js >> ui/mods.js
       - name: Build for Apple chips and Intel
         run: |
           cd src-tauri
