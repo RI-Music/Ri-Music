@@ -4,7 +4,9 @@
 
 # RI Music
 
-**A light, glassy music player for Linux and Windows.**<br>Songs, videos, synced lyrics, live radio and mods in one window.
+[![Release](https://img.shields.io/github/v/release/RI-Music/Ri-Music?color=e8476a)](https://github.com/RI-Music/Ri-Music/releases/latest) [![License](https://img.shields.io/badge/license-GPL--3.0-8b7bff)](LICENSE) ![Linux and Windows](https://img.shields.io/badge/runs%20on-Linux%20%7C%20Windows-34c98a)
+
+**A light, glassy music player for Linux and Windows.**<br>Songs, videos, big lyrics, live radio and a DJ that mixes on the beat, in one window.
 
 [**Download**](https://github.com/RI-Music/Ri-Music/releases/latest) · [Website](https://ri-music.github.io/Ri-Music/) · [What it can do](#what-it-can-do) · [How it works](#how-it-works) · [Make a mod](docs/MODS.md)
 
@@ -19,6 +21,8 @@
 | <img src="docs/images/home.webp" alt="Home screen with records you played before"> | <img src="docs/images/player.webp" alt="Player with a turning record and synced lyrics"> |
 | **Your library as record spines** | **Live radio from all over the world** |
 | <img src="docs/images/library.webp" alt="Playlists shown like record spines on a shelf"> | <img src="docs/images/radio.webp" alt="Radio stations and countries"> |
+| **Up next: drag songs where you want them** | **Search that finds it in three letters** |
+| <img src="docs/images/queue.webp" alt="The list of coming songs, one being dragged"> | <img src="docs/images/search.webp" alt="Search suggestions with songs from the library"> |
 | **Mods: change the sound and the look** | **Equalizer and sound settings** |
 | <img src="docs/images/mods.webp" alt="The Mods page in Settings"> | <img src="docs/images/audio.webp" alt="Equalizer with ten bands"> |
 | **The Noir mod** | **Terminal + Old TV + Neon together** |
@@ -32,6 +36,8 @@
 - **Quick:** a new song starts in about a second. A song you played before starts from disk almost at once.
 - **Keeps going:** if a stream breaks or the internet drops, the song continues from the same second.
 - **Easy on your laptop:** about 0.1% of a processor core when idle. **Light mode** (no blur, nothing spins) turns on by itself on small computers, and you can switch it on anywhere.
+- **DJ Ri:** finds the beat of two songs and blends them in time. All on your computer, with no AI models to download. **DJ mix** plays a whole playlist in an order that blends well.
+- **A turntable that works:** the arm follows the song. Click it to play or stop, drag it to jump.
 - **Lyrics** that follow the song, from LRCLIB and YouTube Music.
 - **Sound:** 10-band equalizer, crossfade, gapless playback, skip silence, volume levelling.
 - **Radio:** thousands of live stations, by genre or country.
@@ -104,6 +110,8 @@ The first start builds the app and takes some minutes. If the window stays blank
 | --- | --- |
 | `ui/` | the screen: plain HTML, CSS and JavaScript, no build step |
 | `ui/app.js` | player, queue, lyrics, recovery when a stream fails |
+| `ui/dj.js`, `ui/dj.worker.js` | DJ Ri: the mixer, and the part that finds beats |
+| `ui/search.js` | search and suggestions |
 | `ui/mods.js`, `mods/` | mods and the two examples |
 | `src-tauri/src/main.rs` | commands, search, accounts, local player server |
 | `src-tauri/src/yt.rs` | fast YouTube lookups and downloads |
@@ -115,7 +123,7 @@ Tests: `cd src-tauri && cargo test --release`. Your library, settings and log (`
 
 ## Thanks
 
-Ideas from OpenTubeX, ytm-rs, Spotifast, YesPlayMusic, Pear Desktop, OpenRadio, Sonora and ReChord. Built on Tauri, librespot and yt-dlp. Lyrics from LRCLIB, radio from Radio Browser, skips from SponsorBlock.
+Ideas from Appy Music, AutoMix Engine, OpenTubeX, ytm-rs, Spotifast, YesPlayMusic, Pear Desktop, OpenRadio, Sonora and ReChord. Built on Tauri, librespot and yt-dlp. Lyrics from LRCLIB, radio from Radio Browser, skips from SponsorBlock.
 
 RI Music is a personal project and is not connected to YouTube, Spotify or SoundCloud. Follow their terms and the law where you live.
 

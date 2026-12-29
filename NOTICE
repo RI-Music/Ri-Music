@@ -12,6 +12,9 @@ where people can see it:
 
 Thanks to
 ---------
+Appy Music (GPL-3.0) and AutoMix Engine (LGPL-2.1): the ideas behind DJ Ri (ui/dj.js, ui/dj.worker.js). The code is new.
+YesPlayMusic (GPL-3.0): layout ideas for the player, search and settings.
+Archivo by The Archivo Project Authors (SIL Open Font License 1.1, see ui/fonts/OFL.txt): the font in ui/fonts.
 ytm-rs (GPL-3.0): the design of the song store in src-tauri/src/store.rs follows its ideas.
 Spotifast (MIT): the approach for Spotify streaming in src-tauri/src/spotdirect.rs. Its license:
 
