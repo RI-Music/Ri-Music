@@ -6,13 +6,55 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    env: { MACOSX_DEPLOYMENT_TARGET: "13.0" }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin, x86_64-apple-darwin" }
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: "src-tauri -> ../target" }
-      - name: Build
-        run: cd src-tauri && RI_SPOTIFY_CLIENT_ID="" CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo build --release
+      # tauri-build wants this in the main dependency list; added here only, so Linux and Windows build from unchanged files
+      - name: Allow the see-through window
+        run: |
+          sed -i '' 's/features = \["tray-icon", "image-png"\]/features = ["tray-icon", "image-png", "macos-private-api"]/' src-tauri/Cargo.toml
+          grep -q macos-private-api src-tauri/Cargo.toml
+      - name: Add the Mac self-test
+        run: |
+          # on a Mac nothing goes below normal speed while the effects run, and a jump in a song takes a moment to get going
+          sed -i '' -e 's/au().currentTime = .1; await sl(500);/au().currentTime = .1; await sl(1500);/' -e 's/SOUND\[k\]\[1\]/Math.max(1, SOUND[k][1])/g' ui/mods.js
+          grep -q 'Math.max(1, SOUND' ui/mods.js
+          cat packaging/macos-probe.js >> ui/mods.js
+      - name: Build for Apple chips and Intel
+        run: |
+          cd src-tauri
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            RI_SPOTIFY_CLIENT_ID="" CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo build --release --target $t
+          done
+      - name: Make the .app and .dmg
+        run: bash packaging/macos.sh
       - uses: actions/upload-artifact@v4
-        with: { name: mac-experimental, path: target/release/ri-music }
+        with: { name: mac-experimental, path: "dist/*.dmg" }
+
+  try:
+    needs: mac
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    name: try on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-experimental, path: dist }
+      - name: Install from the .dmg and start the app
+        run: |
+          sw_vers; uname -m
+          hdiutil attach dist/*.dmg -nobrowse -mountpoint /tmp/ri
+          cp -R "/tmp/ri/RI Music.app" /Applications/
+          hdiutil detach /tmp/ri
+          bash packaging/macos-test.sh "/Applications/RI Music.app"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "logs-${{ matrix.os }}", path: logs }

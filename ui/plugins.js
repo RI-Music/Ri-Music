@@ -32,7 +32,21 @@ function graph() {
     // each player has its own fader, bass cut and filter (open and doing nothing, except while DJ Ri mixes)
     decks = players.map(p => { const s = actx.createMediaElementSource(p), shelf = actx.createBiquadFilter(), low = actx.createBiquadFilter(), gain = actx.createGain(), tap = actx.createAnalyser(); shelf.type = 'lowshelf'; shelf.frequency.value = 190; low.type = 'lowpass'; low.frequency.value = 22000; low.Q.value = .4; tap.fftSize = 32768; s.connect(shelf); shelf.connect(low); low.connect(gain); gain.connect(pre); s.connect(tap); return { shelf, low, gain, tap }; });
     applyEq(); applyNorm(); applyChan(); if (actx.state === 'suspended') actx.resume();
+    noSlowOnMac();
   } catch (e) { log('graph failed: ' + e); actx = null; }
+}
+// WebKit on macOS leaves silent holes in a song that plays slower than normal through the sound engine (faster is fine).
+// So once the engine runs there, nothing goes below normal speed. Slowed, Lo-fi and the rest keep their sound.
+let slowSaid = false;
+function noSlowOnMac() {
+  if (!/Macintosh/.test(navigator.userAgent)) return;
+  const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'playbackRate');
+  [...players, $('#vid')].forEach(p => {
+    Object.defineProperty(p, 'playbackRate', { configurable: true, get() { return d.get.call(this); }, set(v) {
+      if (S.fx.speed < 1 && !slowSaid) { slowSaid = true; toast('On a Mac, songs cannot be slowed while sound effects are on', 4000); }
+      d.set.call(this, Math.max(1, v)); } });
+    p.playbackRate = d.get.call(p);
+  });
 }
 // sound mods (mods.js) sit between the balance and the visualizer: fxMake(ctx, input, output) wires them and returns how to undo it
 let fxMake = null, fxUndo = null;

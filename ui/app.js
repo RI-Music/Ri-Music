@@ -19,7 +19,7 @@ const MODE = () => S.mode || 'music';
 // slider 0-100 -> element volume; the natural curve gives finer steps when quiet, like ears hear it
 const VOL = (v = S.vol) => { const x = v / 100; return S.fx?.curve ? x * x : x; };
 // With the sound effects on, the web engine on Linux keeps about a second of sound in hand, so its clock runs that far ahead of what you hear
-const GTKW = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Edg/.test(navigator.userAgent);
+const GTKW = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Edg|Macintosh/.test(navigator.userAgent);
 const LAG = (p = au()) => GTKW && window.PLX?.ctx?.() ? 1.045 * p.playbackRate : 0;
 const kindOf = t => t.source === 'radio' ? 'radio' : t.source === 'youtube' ? 'video' : 'music';
 const isLive = t => !!t && t.source === 'radio';

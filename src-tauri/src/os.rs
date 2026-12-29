@@ -12,7 +12,9 @@ pub fn cmd(program: &str) -> Command {
     c
 }
 // a web address in your browser, or a folder in your file manager
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn open(what: &str) -> bool { cmd("open").arg(what).spawn().is_ok() }
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn open(what: &str) -> bool { ["xdg-open", "brave-browser", "brave"].iter().any(|c| cmd(c).arg(what).spawn().is_ok()) }
 #[cfg(windows)]
 pub fn open(what: &str) -> bool { if what.starts_with("http") { cmd("rundll32").args(["url.dll,FileProtocolHandler", what]).spawn().is_ok() } else { cmd("explorer").arg(what).spawn().is_ok() } }
