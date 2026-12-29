@@ -38,7 +38,8 @@ async function listen(t, wantTail) {
 const SURE = .22;
 function plan(a, b, lastWord) {                         // a = playing, b = next; all times in the songs' own seconds
   const d = a.d, okA = a.t && a.t[2] >= SURE, okB = b.h && b.h[2] >= SURE; let rate = 1, style = 'fade', len = 6;
-  if (okA && okB) { let k = a.t[0] / b.h[0]; while (k > 1.42) k /= 2; while (k < .71) k *= 2; if (Math.abs(k - 1) <= .06) { rate = Math.abs(k - 1) < .0015 ? 1 : k; style = 'beat'; } }
+  if (okA && okB) { let k = a.t[0] / b.h[0]; while (k > 1.42) k /= 2; while (k < .71) k *= 2; if (Math.abs(k - 1) <= .06 && !(/Macintosh/.test(navigator.userAgent) && k < .9985)) { rate = Math.abs(k - 1) < .0015 ? 1 : k; style = 'beat'; } }
+  // (a Mac cannot play a song slower through the sound engine, so it never lines beats up by slowing the next one down)
   if (style === 'fade' && okA) style = 'sweep';
   const beatA = okA ? 60 / a.t[0] : 0;
   if (style === 'beat') { let n = 16; while (n * beatA < 7) n *= 2; while (n * beatA > 14) n /= 2; len = n * beatA; } else if (style === 'sweep') { let n = 8; while (n * beatA < 3.6) n *= 2; while (n * beatA > 8) n /= 2; len = n * beatA; }
