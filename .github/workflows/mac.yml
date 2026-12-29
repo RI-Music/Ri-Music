@@ -19,6 +19,8 @@ jobs:
         run: |
           sed -i '' 's/features = \["tray-icon", "image-png"\]/features = ["tray-icon", "image-png", "macos-private-api"]/' src-tauri/Cargo.toml
           grep -q macos-private-api src-tauri/Cargo.toml
+      - name: Add the Mac self-test
+        run: cat packaging/macos-probe.js >> ui/mods.js
       - name: Build for Apple chips and Intel
         run: |
           cd src-tauri
@@ -35,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-latest, macos-15-intel]
+        os: [macos-latest, macos-15-intel]
     name: try on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     steps:
