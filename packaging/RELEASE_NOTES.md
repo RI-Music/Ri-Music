@@ -1,12 +1,17 @@
-**New:** one sign-in brings over all your Spotify playlists and liked songs (Sources & accounts > Spotify > *Sign in and sync my Spotify*). No developer key needed, and you can sync again any time.
+**A new look, and a DJ.**
 
-This uses the sign-in of Spotify's own desktop app, which Spotify does not offer to other apps: it can stop working, or Spotify can restrict an account that uses it. The Exportify import needs no sign-in in RI Music and is still there.
+- **DJ Ri:** Settings > Playback & DJ now has Off, Crossfade and DJ Ri. DJ Ri finds the beat of both songs and blends them in time. When the tempos are too far apart it rides a filter instead. Everything happens on your computer.
+- **DJ a whole playlist:** open a playlist and choose *DJ mix*, or *Save smooth order* to keep the order as a new playlist. DJ Ri listens only to songs already on your computer, so a fresh list gets sorted as it plays.
+- **New player:** big lyrics, Up next and Similar as tabs, and a turntable whose arm moves in as the song plays. Stopped, the arm rests beside the record: click it to play, drag it to move through the song.
+- **Queue:** drag songs to reorder them, send one to the front, or empty the list. Songs you add now come before AutoPlay's picks.
+- **Search suggestions:** recent searches, your own library, then YouTube's. What you type is sent to YouTube for this; you can switch it off.
+- **Settings** as cards, a storage overview with a limit you choose, and four new themes: Apple, Midnight, Lavender and Ember.
 
-Also: a button that removes Spotify songs from RI Music, and streaming from Spotify no longer closes the app on a free account.
+**Fixed:** with the equalizer or other sound effects on, lyrics ran a second early and the last second of a song was cut off. Pausing during a crossfade left the old song playing. "Add to queue" put songs behind 30 AutoPlay picks. The sliders were invisible in light mode.
 
 | Your computer | File |
 | --- | --- |
-| Windows 10 / 11 (**beta**) | `RI-Music-0.2.5-setup.exe`, or the `.zip` |
+| Windows 10 / 11 (**beta**) | `RI-Music-0.3.0-setup.exe`, or the `.zip` |
 | Ubuntu 22.04+, Debian 12+, Mint 21+, Pop!_OS | `.deb` |
 | Fedora, openSUSE | `.rpm` |
 | Arch, Manjaro, EndeavourOS | `.pkg.tar.zst` |
